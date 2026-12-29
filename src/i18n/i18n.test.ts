@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { en } from './en';
-import { detectLocale, strings } from './index';
+import { detectLocale, formatNumber, plural, strings } from './index';
 import { vi } from './vi';
 
 test('tiếng Việt chỉ khi ngôn ngữ đầu tiên của máy là tiếng Việt', () => {
@@ -17,4 +17,9 @@ test('hai bản có cùng khóa và không có chuỗi rỗng', () => {
 test('strings trả đúng bản theo ngôn ngữ', () => {
   expect(strings('vi')).toBe(vi);
   expect(strings('en')).toBe(en);
+});
+
+test('game import được hàm định dạng từ src/i18n', () => {
+  expect(formatNumber(1200, 'vi')).toBe('1.200');
+  expect(plural('en', 2, { one: '{n} game', other: '{n} games' })).toBe('2 games');
 });

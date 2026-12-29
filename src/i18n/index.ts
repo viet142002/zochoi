@@ -2,6 +2,8 @@ import type { Locale } from '../core/types';
 import { en } from './en';
 import { vi } from './vi';
 
+export * from './format';
+
 export type Messages<T> = { [K in keyof T]: T[K] extends string ? string : T[K] };
 export type Strings = Messages<typeof vi>;
 
