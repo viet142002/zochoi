@@ -1,4 +1,7 @@
-import { BoxGeometry, InstancedMesh, Mesh, MeshBasicMaterial, type PerspectiveCamera, type Scene } from 'three';
+import {
+  BoxGeometry, BufferGeometry, InstancedMesh, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, type PerspectiveCamera,
+  Points, PointsMaterial, type Scene, ShaderMaterial, Texture,
+} from 'three';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createFpsGuard, createThreeStage, pixelRatioSteps } from './three-stage';
 
@@ -124,6 +127,22 @@ test('destroy dọn đúng thứ tự và không tự báo mất context', () =>
   expect(disconnected).toBe(true);
   expect(el.childElementCount).toBe(0);
   expect(onError).not.toHaveBeenCalled();
+});
+
+test('destroy giải phóng cả Line, Points và mọi texture còn trong scene', () => {
+  const { stage } = make();
+  const textures = [new Texture(), new Texture(), new Texture()];
+  const mesh = new Mesh(new BoxGeometry(), new MeshBasicMaterial({ map: textures[0] }));
+  const line = new Line(new BufferGeometry(), new LineBasicMaterial());
+  const points = new Points(new BufferGeometry(), new PointsMaterial({ map: textures[1] }));
+  const shader = new Mesh(new BoxGeometry(), new ShaderMaterial({ uniforms: { map: { value: textures[2] } } }));
+  const disposable: { dispose(): void }[] = [
+    ...[mesh, line, points, shader].flatMap((o) => [o.geometry, o.material as MeshBasicMaterial]), ...textures,
+  ];
+  const spies = disposable.map((o) => vi.spyOn(o, 'dispose'));
+  stage.scene.add(mesh, line, points, shader);
+  stage.destroy();
+  for (const spy of spies) expect(spy).toHaveBeenCalled();
 });
 
 test('render sau destroy không làm gì', () => {

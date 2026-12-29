@@ -1,4 +1,4 @@
-import { InstancedMesh, Mesh, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { InstancedMesh, type Mesh, PerspectiveCamera, Scene, type ShaderMaterial, Texture, WebGLRenderer } from 'three';
 import type { Settings } from '../../core/types';
 
 export function pixelRatioSteps(quality: Settings['quality3d'], deviceRatio: number): number[] {
@@ -89,12 +89,20 @@ export function createThreeStage(el: HTMLElement, o: { quality: Settings['qualit
       observer.disconnect();
       canvas.removeEventListener('webglcontextlost', onLost);
       canvas.removeEventListener('webglcontextrestored', onRestored);
+      const free = (value: unknown) => {
+        if (value instanceof Texture) value.dispose();
+      };
       scene.traverse((object) => {
-        if (!(object instanceof Mesh)) return;
-        object.geometry.dispose();
-        for (const material of [object.material].flat()) material.dispose();
+        const { geometry, material } = object as Partial<Mesh>; // Line, Points, Sprite cũng có hai trường này
+        geometry?.dispose();
+        for (const m of [material ?? []].flat()) {
+          Object.values(m).forEach(free);
+          Object.values((m as Partial<ShaderMaterial>).uniforms ?? {}).forEach((u) => free(u.value));
+          m.dispose();
+        }
         if (object instanceof InstancedMesh) object.dispose();
       });
+      [scene.background, scene.environment].forEach(free);
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();
