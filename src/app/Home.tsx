@@ -4,6 +4,7 @@ import { GAMES, findGame } from '../games';
 import { formatValue } from '../i18n';
 import { DifficultyBadge } from '../ui/DifficultyBadge';
 import { Icon } from '../ui/Icon';
+import { OfflineStatus, UpdatePrompt } from './OfflineStatus';
 import type { Route } from './router';
 import { useStorage, useText } from './services';
 
@@ -44,6 +45,7 @@ export function Home() {
     <main class="page home">
       <header class="top">
         <h1>{import.meta.env.VITE_APP_NAME}</h1>
+        <OfflineStatus />
         <Nav current="home" />
         <div class="lang" role="group" aria-label={t.setLanguage}>
           {(['vi', 'en'] as Locale[]).map((l) => (
@@ -53,6 +55,7 @@ export function Home() {
           ))}
         </div>
       </header>
+      <UpdatePrompt />
       {!storage.available && <p class="warning" role="status">{t.storageOff}</p>}
       <div class={save ? 'home-body has-save' : 'home-body'}>
         {save && <ResumeCard save={save} />}

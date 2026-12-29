@@ -1,11 +1,12 @@
 import { createContext } from 'preact';
 import { useContext, useLayoutEffect, useReducer } from 'preact/hooks';
 import type { createAudio } from '../core/audio';
+import type { OfflineService } from '../core/offline';
 import type { Storage } from '../core/storage';
 import type { Locale } from '../core/types';
 import { strings, type Strings } from '../i18n';
 
-export interface Services { storage: Storage; audio: ReturnType<typeof createAudio>; announce(text: string): void }
+export interface Services { storage: Storage; audio: ReturnType<typeof createAudio>; announce(text: string): void; offline?: OfflineService }
 export const ServicesContext = createContext<Services>(null!);
 
 let playing = false;

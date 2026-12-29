@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import type { createAudio } from '../core/audio';
+import type { OfflineService } from '../core/offline';
 import type { Storage } from '../core/storage';
 import { findGame } from '../games';
 import { GameSetup } from './GameSetup';
@@ -10,11 +11,13 @@ import { toHash, useRoute } from './router';
 import { ServicesContext, useText, type Services } from './services';
 import { SettingsScreen } from './SettingsScreen';
 
-export function App({ storage, audio }: { storage: Storage; audio: ReturnType<typeof createAudio> }) {
+export function App({ storage, audio, offline }: {
+  storage: Storage; audio: ReturnType<typeof createAudio>; offline?: OfflineService;
+}) {
   const live = useRef<HTMLDivElement>(null);
   const services = useMemo<Services>(
-    () => ({ storage, audio, announce: (text) => void (live.current && (live.current.textContent = text)) }),
-    [storage, audio],
+    () => ({ storage, audio, offline, announce: (text) => void (live.current && (live.current.textContent = text)) }),
+    [storage, audio, offline],
   );
   return (
     <ServicesContext.Provider value={services}>

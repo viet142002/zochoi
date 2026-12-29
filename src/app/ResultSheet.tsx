@@ -2,6 +2,7 @@ import type { EndSummary } from '../core/records';
 import type { Difficulty, GameDefinition } from '../core/types';
 import { formatValue } from '../i18n';
 import { DifficultyBadge } from '../ui/DifficultyBadge';
+import { UpdatePrompt } from './OfflineStatus';
 import { Sheet } from './PauseMenu';
 import { useStorage, useText } from './services';
 
@@ -29,6 +30,7 @@ export function ResultSheet(p: {
       <button type="button" class="btn btn-primary" onClick={p.onAgain}>{t.playAgain}</button>
       <button type="button" class="btn btn-secondary" onClick={p.onChangeLevel}>{t.changeLevel}</button>
       <button type="button" class="btn btn-secondary" onClick={p.onHome}>{t.home}</button>
+      <UpdatePrompt />
     </Sheet>
   );
 }

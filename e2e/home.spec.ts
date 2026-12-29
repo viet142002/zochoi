@@ -134,12 +134,15 @@ test('đi hết trang chủ bằng phím Tab và Enter', async ({ page, browserN
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
   await page.goto('/');
   const links = [
+    // Bộ test chặn service worker nên web báo lỗi offline, kèm nút Thử lại đứng trước thanh điều hướng.
+    page.getByRole('button', { name: 'Thử lại' }),
     page.getByRole('link', { name: 'Chơi', exact: true }),
     page.getByRole('link', { name: 'Kỷ lục' }),
     page.getByRole('link', { name: 'Cài đặt' }),
     card(page),
   ];
   await expect(card(page)).toBeVisible();
+  await expect(links[0]!).toBeVisible();
   for (const link of links) {
     await page.keyboard.press(tab);
     await expect(link).toBeFocused();
