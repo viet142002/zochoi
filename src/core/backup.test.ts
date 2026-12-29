@@ -125,6 +125,8 @@ test.each([
   ['trùng khóa', file({ records: [rec(), rec()] })], ['trùng ván dở', file({ saves: [sv(), sv()] })],
   ['thiếu trường', bad({ currentStreak: undefined })], ['ván dở thiếu state', badSave({ state: undefined })],
   ['saveVersion lẻ', badSave({ saveVersion: 1.5 })], ['value âm', badSave({ value: -1 })],
+  ['achievedAt ngoài khoảng ngày', bad({ achievedAt: 1e300 })], ['achievedAt lẻ', bad({ achievedAt: 1.5 })],
+  ['updatedAt ngoài khoảng ngày', badSave({ updatedAt: 8.64e15 + 2 })], ['exportedAt ngoài khoảng ngày', file({ exportedAt: 1e300 })],
   ['theme lạ', badSettings({ theme: 'pink' })], ['sound không phải boolean', badSettings({ sound: 1 })],
   ['settings là mảng', badSettings([])],
   ['một mục hỏng giữa các mục tốt', file({ records: [rec({ best: 999 }), rec({ difficulty: 'hard', plays: -1 })] })],
@@ -210,11 +212,20 @@ describe('shareBackup', () => {
     expect(JSON.parse(await sent.text())).toEqual(data);
   });
 
-  test('người chơi hủy thì trả false, lỗi khác thì ném ra', async () => {
-    const share = vi.fn().mockRejectedValueOnce(new DOMException('', 'AbortError')).mockRejectedValue(new Error('x'));
+  test('người chơi hủy thì trả false và không tải file', async () => {
+    const share = vi.fn().mockRejectedValue(new DOMException('', 'AbortError'));
     vi.stubGlobal('navigator', { canShare: () => true, share });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     expect(await shareBackup(data)).toBe(false);
-    await expect(shareBackup(data)).rejects.toThrow('x');
+    expect(click).not.toHaveBeenCalled();
+  });
+
+  test('share bị từ chối (Chrome Android với .json) thì tải bằng liên kết', async () => {
+    const share = vi.fn().mockRejectedValue(new DOMException('', 'NotAllowedError'));
+    vi.stubGlobal('navigator', { canShare: () => true, share });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    expect(await shareBackup(data)).toBe(true);
+    expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('zochoi-2026-01-05.json');
   });
 
   test('không chia sẻ được thì tải bằng liên kết', async () => {

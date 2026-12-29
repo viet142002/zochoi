@@ -33,13 +33,15 @@ type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isAmount = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
+// Ngoài khoảng của Date thì định dạng ngày ném RangeError.
+const isTime = (v: unknown): v is number => isCount(v) && v <= 8.64e15;
 const isDifficulty = (v: unknown): v is GameRecord['difficulty'] => (DIFFICULTIES as readonly unknown[]).includes(v);
 
 function readRecord(v: unknown): GameRecord | undefined {
   if (!isObj(v)) return;
   const { gameId, difficulty, best, achievedAt, plays, wins, currentStreak } = v;
   if (typeof gameId !== 'string' || !isDifficulty(difficulty)) return;
-  if (!(best === null || isAmount(best)) || !(achievedAt === null || isAmount(achievedAt))) return;
+  if (!(best === null || isAmount(best)) || !(achievedAt === null || isTime(achievedAt))) return;
   if (!isCount(plays) || !isCount(wins) || !isCount(currentStreak) || wins > plays) return;
   return { gameId, difficulty, best, achievedAt, plays, wins, currentStreak };
 }
@@ -48,7 +50,7 @@ function readSave(v: unknown): GameSave | undefined {
   if (!isObj(v) || !Object.hasOwn(v, 'state')) return;
   const { gameId, difficulty, saveVersion, value, state, updatedAt } = v;
   if (typeof gameId !== 'string' || !isDifficulty(difficulty)) return;
-  if (!isCount(saveVersion) || saveVersion < 1 || !isAmount(value) || !isAmount(updatedAt)) return;
+  if (!isCount(saveVersion) || saveVersion < 1 || !isAmount(value) || !isTime(updatedAt)) return;
   return { gameId, difficulty, saveVersion, value, state, updatedAt };
 }
 
@@ -98,7 +100,7 @@ function parse(text: string, games: readonly GameDefinition[]): BackupFile | 'in
   const records = readList(data.records, readRecord, (r) => `${r.gameId}/${r.difficulty}`);
   const saves = readList(data.saves, readSave, (s) => s.gameId);
   const settings = readSettings(data.settings);
-  if (!isAmount(exportedAt) || !records || !saves || !settings) return 'invalid';
+  if (!isTime(exportedAt) || !records || !saves || !settings) return 'invalid';
   const versions = new Map(games.map((g) => [g.id, g.saveVersion]));
   if (records.some((r) => !versions.has(r.gameId))) return 'newer';
   if (saves.some((s) => !(s.saveVersion <= (versions.get(s.gameId) ?? 0)))) return 'newer';
@@ -148,16 +150,16 @@ export async function shareBackup(file: BackupFile): Promise<boolean> {
   if (navigator.canShare?.({ files: [blob] })) {
     try {
       await navigator.share({ files: [blob] });
+      return true;
     } catch (e) {
       if ((e as Error).name === 'AbortError') return false;
-      throw e;
+      // Chrome Android: canShare true nhưng share .json bị NotAllowedError. Tải bằng liên kết.
     }
-  } else {
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60_000); // Safari đọc file sau khi click trả về
   }
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000); // Safari đọc file sau khi click trả về
   return true;
 }
