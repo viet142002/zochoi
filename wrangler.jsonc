@@ -1,0 +1,6 @@
+{
+  "name": "zochoi",
+  "compatibility_date": "2026-12-29",
+  "assets": { "directory": "./dist" }
+  // Không đặt not_found_handling: file thiếu phải trả về 404
+}
