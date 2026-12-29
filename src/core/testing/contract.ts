@@ -44,6 +44,7 @@ export function checkGameContract(def: GameDefinition, options: { mount?: boolea
       expect(ctx.onScore).not.toHaveBeenCalled();
       expect(ctx.onSave).not.toHaveBeenCalled();
       expect(ctx.onEnd).not.toHaveBeenCalled();
+      expect(frames.size).toBe(0); // quy tắc 1: chưa chạy vòng lặp trước resume()
 
       const roundTrips = () => {
         const state = game.getState();
@@ -56,6 +57,7 @@ export function checkGameContract(def: GameDefinition, options: { mount?: boolea
       game.pause();
       game.pause();
       expect(frames.size).toBe(0);
+      game.resume();
       game.destroy();
       expect(el.childNodes).toHaveLength(0);
       expect(frames.size).toBe(0);
