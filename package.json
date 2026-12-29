@@ -18,13 +18,15 @@
   },
   "dependencies": {
     "idb": "^8.0.4",
-    "preact": "^11.3.0"
+    "preact": "^11.3.0",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@fontsource-variable/bricolage-grotesque": "^6.0.2",
     "@fontsource/be-vietnam-pro": "^6.0.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",
+    "@types/three": "^0.188.0",
     "fake-indexeddb": "^6.2.9",
     "happy-dom": "^21.0.4",
     "subset-font": "^2.10.0",

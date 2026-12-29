@@ -9,7 +9,12 @@ export default defineConfig(({ mode }) => {
   return {
     appType: 'mpa', // vite preview trả 404 cho file thiếu, giống Cloudflare
     oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
-    build: { target: ['safari16.4', 'chrome111'], assetsInlineLimit: 0 }, // không nhúng bìa vào JS
+    build: {
+      target: ['safari16.4', 'chrome111'],
+      assetsInlineLimit: 0, // không nhúng bìa vào JS
+      chunkSizeWarningLimit: 600, // Three.js là một chunk riêng, khoảng 545 kB
+      rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three[\\/]/ }] } } },
+    },
     plugins: [
       VitePWA({
         strategies: 'injectManifest',
