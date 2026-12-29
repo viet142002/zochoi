@@ -56,3 +56,97 @@
   margin: 0;
   font-weight: 600;
 }
+
+.do-min {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.do-min-scroll {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+  padding: 4px;
+}
+
+/* margin auto: bàn nhỏ nằm giữa, bàn lớn vẫn cuộn được tới mép. */
+.do-min-board {
+  flex: none;
+  margin: auto;
+}
+
+.do-min-row {
+  display: flex;
+}
+
+/* Không có cursor: pointer thì Safari trên iPhone có thể không bắn click trên div. */
+.do-min-row > .do-min-cell {
+  flex: none;
+  cursor: pointer;
+  scroll-margin: 44px;
+}
+
+/* Ô sát nhau nên hai vòng focus vẽ vào bên trong ô. */
+.do-min-cell:focus-visible {
+  z-index: 1;
+  outline: none;
+  box-shadow: none;
+}
+
+.do-min-cell:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 0 0 2px var(--card);
+  pointer-events: none;
+}
+
+.do-min-bar {
+  flex: none;
+  padding: 8px 16px 12px;
+}
+
+.do-min-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 420px;
+  height: 24px;
+  margin: 0 auto 8px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.do-min-hint {
+  width: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 400;
+  text-align: center;
+}
+
+.do-min-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.do-min-left > svg {
+  width: 18px;
+  height: 18px;
+}
+
+.do-min-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  max-width: 420px;
+  margin: 0 auto;
+}
