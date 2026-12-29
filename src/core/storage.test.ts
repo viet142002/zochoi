@@ -196,3 +196,77 @@ test('settings mặc định theo ngôn ngữ máy và không bị coi là đã 
   expect(s.settings).toEqual({ locale: 'vi', theme: 'system', sound: true, vibration: true, quality3d: 'auto' });
   expect(s.storedSettings).toEqual({});
 });
+
+test('refresh không đè thay đổi mới hơn bằng bản đọc cũ', async () => {
+  const s = await open();
+  await s.putSave(save({ value: 1 }));
+  await s.setMeta({ lastBackupAt: 1 });
+  await Promise.all([
+    s.refresh(),
+    s.putSave(save({ value: 2 })),
+    s.setMeta({ lastBackupAt: 2 }),
+    s.setSetting('theme', 'dark'),
+  ]);
+  expect(s.save('mau')?.value).toBe(2);
+  expect(s.meta.lastBackupAt).toBe(2);
+  expect(s.storedSettings).toEqual({ theme: 'dark' });
+});
+
+test('ghi lỗi trong lúc refresh thì giữ bộ nhớ, không nạp bản cũ từ đĩa', async () => {
+  const s = await open();
+  const reading = s.refresh();
+  quota();
+  await Promise.all([reading, s.putSave(save())]);
+  expect(s.available).toBe(false);
+  expect(s.save('mau')).toEqual(save());
+});
+
+const lostOnce = () =>
+  vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementationOnce(() => {
+    throw new DOMException('closed', 'InvalidStateError');
+  });
+
+test('mất kết nối một lần thì mở lại và ván vẫn xuống đĩa', async () => {
+  const name = fresh();
+  const s = await open(name);
+  lostOnce();
+  await end(s, 50);
+  await end(s, 20);
+  expect(s.available).toBe(true);
+  expect((await open(name)).record('mau', 'easy')).toMatchObject({ plays: 2, best: 50 });
+});
+
+test('refresh gặp kết nối đã mất thì mở lại rồi đọc', async () => {
+  const name = fresh();
+  const a = await open(name);
+  const b = await open(name);
+  await end(b, 50);
+  lostOnce();
+  await a.refresh();
+  expect(a.available).toBe(true);
+  expect(a.record('mau', 'easy').best).toBe(50);
+});
+
+test('kết nối đứt giữa lúc đang ghi: mở lại và ghi đúng một lần', async () => {
+  const name = fresh();
+  const s = await open(name);
+  vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(function (this: IDBObjectStore) {
+    this.transaction.db.close();
+    this.transaction.abort();
+    throw new DOMException('gone', 'UnknownError');
+  });
+  await end(s, 50);
+  expect(s.available).toBe(true);
+  expect((await open(name)).record('mau', 'easy')).toMatchObject({ plays: 1, best: 50 });
+});
+
+test('mở lại không được thì chuyển sang bộ nhớ', async () => {
+  const s = await open();
+  lostOnce();
+  vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+    throw new Error('no');
+  });
+  await end(s, 50);
+  expect(s.available).toBe(false);
+  expect(s.record('mau', 'easy').plays).toBe(1);
+});

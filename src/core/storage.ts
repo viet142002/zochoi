@@ -64,8 +64,12 @@ export async function openStorage(
   let meta: Meta = { helpSeen: {}, lastDifficulty: {}, gameData: {}, lastBackupAt: null, installHintDismissed: false };
   let db: IDBPDatabase | undefined;
   let available = true;
+  let changes = 0; // tăng sau mỗi lần bộ nhớ đổi, để refresh biết bản vừa đọc đã cũ
 
-  const notify = () => listeners.forEach((fn) => fn());
+  const notify = () => {
+    changes++;
+    listeners.forEach((fn) => fn());
+  };
   // Sau một lỗi ghi, database cũ hơn bộ nhớ: không đọc hay ghi nó nữa để khỏi đè lẫn nhau.
   const fail = () => {
     available = false;
@@ -82,49 +86,92 @@ export async function openStorage(
     meta = { ...meta, ...data.meta };
   };
 
-  let timedOut = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
+  const connect = () =>
+    openDB(o.name ?? 'zochoi', 1, {
+      upgrade(d, _old, _new, tx) {
+        d.createObjectStore('records', { keyPath: ['gameId', 'difficulty'] });
+        d.createObjectStore('saves', { keyPath: 'gameId' });
+        d.createObjectStore('settings');
+        d.createObjectStore('meta');
+        void tx.objectStore('meta').put(1, 'schemaVersion');
+      },
+      blocking(_current, _blocked, event) {
+        (event.target as IDBDatabase).close();
+        fail();
+        o.onVersionChange?.();
+      },
+    });
+
+  /** Mở trong hạn timeoutMs. Mở xong muộn thì đóng lại để không chặn lần nâng database sau. */
+  async function openInTime(load: (opened: IDBPDatabase) => Promise<void> = async () => {}): Promise<IDBPDatabase> {
+    let timedOut = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const opening = (async () => {
-      const opened = await openDB(o.name ?? 'zochoi', 1, {
-        upgrade(d, _old, _new, tx) {
-          d.createObjectStore('records', { keyPath: ['gameId', 'difficulty'] });
-          d.createObjectStore('saves', { keyPath: 'gameId' });
-          d.createObjectStore('settings');
-          d.createObjectStore('meta');
-          void tx.objectStore('meta').put(1, 'schemaVersion');
-        },
-        blocking(_current, _blocked, event) {
-          (event.target as IDBDatabase).close();
-          fail();
-          o.onVersionChange?.();
-        },
-        terminated: fail,
-      });
-      // Mở xong muộn: đóng lại để không chặn lần nâng database sau.
-      const data = timedOut ? undefined : await readAll(opened);
-      if (!data || timedOut) opened.close();
-      else {
-        fill(data);
-        db = opened;
-      }
+      const opened = await connect();
+      if (!timedOut) await load(opened);
+      if (timedOut) opened.close();
+      return opened;
     })();
-    await Promise.race([
-      opening,
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => {
-          timedOut = true;
-          reject(new Error('timeout'));
-        }, o.timeoutMs ?? 3000);
-      }),
-    ]);
+    try {
+      return await Promise.race([
+        opening,
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            timedOut = true;
+            reject(new Error('timeout'));
+          }, o.timeoutMs ?? 3000);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  try {
+    let data: Awaited<ReturnType<typeof readAll>> | undefined;
+    db = await openInTime(async (opened) => {
+      data = await readAll(opened);
+    });
+    fill(data!);
   } catch {
     available = false;
   }
-  clearTimeout(timer);
+
+  // iOS có thể đóng kết nối bất cứ lúc nào. Khi đó transaction() ném InvalidStateError.
+  const isLost = (target: IDBPDatabase, error: unknown) => {
+    if ((error as Error | undefined)?.name === 'InvalidStateError') return true;
+    try {
+      target.transaction('meta'); // rỗng, tự commit
+      return false;
+    } catch {
+      return true;
+    }
+  };
+  let reopening: Promise<void> | undefined;
+  /** Mở lại kết nối đã mất; các thao tác cùng gặp lỗi dùng chung một lần mở, giữ nguyên thứ tự. */
+  const reopen = (dead: IDBPDatabase) => {
+    if (db !== dead) return Promise.resolve();
+    return (reopening ??= openInTime()
+      .then((opened) => void (db = opened))
+      .finally(() => (reopening = undefined)));
+  };
+  /** true: đã mở lại, người gọi chạy lại thao tác một lần. */
+  const recover = async (target: IDBPDatabase, error: unknown) => {
+    if (!available || !isLost(target, error)) return false;
+    try {
+      await reopen(target);
+      return available;
+    } catch {
+      return false;
+    }
+  };
 
   /** Chạy trong một transaction ghi. undefined: không ghi được, người gọi dùng bộ nhớ. */
-  async function write<T>(stores: string[], run: (tx: Tx) => T | Promise<T>): Promise<{ value: T } | undefined> {
+  async function write<T>(
+    stores: string[],
+    run: (tx: Tx) => T | Promise<T>,
+    retry = true,
+  ): Promise<{ value: T } | undefined> {
     const target = live();
     if (!target) return undefined;
     let tx: Tx | undefined;
@@ -134,12 +181,13 @@ export async function openStorage(
       const value = await run(tx);
       await tx.done;
       return { value };
-    } catch {
+    } catch (error) {
       try {
         tx?.abort();
       } catch {
         // transaction đã kết thúc
       }
+      if (retry && (await recover(target, error))) return write(stores, run, false);
       fail();
       return undefined;
     }
@@ -264,13 +312,22 @@ export async function openStorage(
     },
 
     async refresh() {
-      const target = live();
-      if (!target) return;
-      try {
-        fill(await readAll(target));
-        notify();
-      } catch {
-        fail();
+      let retry = true;
+      for (;;) {
+        const target = live();
+        if (!target) return;
+        const seen = changes;
+        try {
+          const data = await readAll(target);
+          if (!available) return;
+          if (seen !== changes) continue; // bộ nhớ đổi trong lúc đọc: đọc lại
+          fill(data);
+          notify();
+          return;
+        } catch (error) {
+          if (!retry || !(await recover(target, error))) return fail();
+          retry = false;
+        }
       }
     },
   };
