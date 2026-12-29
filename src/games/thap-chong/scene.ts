@@ -54,6 +54,8 @@ function buildStage(root: HTMLElement, ctx: GameContext, onError: (e: unknown) =
   const frame = new InstancedMesh(box, new MeshBasicMaterial({ color: '#FFFFFF', transparent: true }), 4);
   frame.frustumCulled = false;
   piece.visible = frame.visible = false;
+  piece.name = 'piece';
+  frame.name = 'frame';
   const sun = new DirectionalLight('#FFFFFF', 1.5);
   sun.position.set(0.5, 1, 0.2); // ba mặt nhìn thấy có ba độ sáng
   stage.scene.background = new Color('#B9A7FF');
@@ -174,6 +176,8 @@ export function createTowerScene(el: HTMLElement, ctx: GameContext, t: Messages<
   }
 
   function fall(meshes: Mesh[]) {
+    for (const mesh of falling) mesh.visible = false; // mảnh trước còn đang rơi thì không để treo
+    for (const mesh of meshes) mesh.visible = true;
     falling = meshes;
     fallFrom = meshes[0]!.position.y;
     fallAge = 0;
@@ -242,18 +246,21 @@ export function createTowerScene(el: HTMLElement, ctx: GameContext, t: Messages<
       drawFrame(0, 1);
       frameAge = 0;
       setEffect('perfect');
-    } else if (!ctx.reducedMotion) {
-      place(piece, result.piece!, state.floors);
-      (piece.material as MeshLambertMaterial).color.copy(cutColor);
-      piece.visible = true;
-      fall([piece]); // mảnh mới thay mảnh cũ
-      setEffect('cut');
+    } else {
+      frame.visible = false; // khung của lần khớp trước không còn đúng khối
+      frameAge = null;
+      if (!ctx.reducedMotion) {
+        place(piece, result.piece!, state.floors);
+        (piece.material as MeshLambertMaterial).color.copy(cutColor);
+        fall([piece]); // mảnh mới thay mảnh cũ
+        setEffect('cut');
+      }
     }
     if (state.floors % 5 === 0) ctx.announce(t.floorsSpoken(state.floors));
   }
 
   const onPointer = (e: PointerEvent) => {
-    if (e.isPrimary && e.button === 0) tap(e.timeStamp);
+    if (e.button === 0) tap(e.timeStamp); // ngón tì trên màn không được chặn ngón kia
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.code !== 'Space' && e.key !== ' ') return;

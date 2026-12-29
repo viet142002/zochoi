@@ -67,17 +67,18 @@ test('chạm thật bằng page.tap và phím cách đều thả được khối
   await floors(page, 2);
 });
 
-test('chạm hai lần liền chỉ thả một khối, ván vẫn chạy', async ({ page }) => {
+test('hai ngón chạm cùng khung chỉ thả một khối, ván vẫn chạy', async ({ page }) => {
   await start(page);
   // Hai lần chạm trong cùng một khung: độ trễ của Playwright không được lọt qua cửa chặn 150 ms.
   await page.evaluate(() => new Promise<void>((done) => {
     const el = document.querySelector<HTMLElement>('.thap-chong-root')!;
-    const tap = () => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, button: 0 }));
+    const tap = (isPrimary: boolean) =>
+      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary, button: 0 }));
     const tick = () => {
       const o = Number(el.dataset.offset);
       if (o < -0.16 || o > 0) return void requestAnimationFrame(tick);
-      tap();
-      tap();
+      tap(true);
+      tap(false);
       done();
     };
     tick();
@@ -87,12 +88,19 @@ test('chạm hai lần liền chỉ thả một khối, ván vẫn chạy', asyn
   await expect.poll(() => offset(page)).not.toBe(before);
 });
 
-test('giữ phím cách, chuột phải và ngón thứ hai không thả khối', async ({ page }) => {
+test('ngón đầu còn giữ trên màn, ngón thứ hai vẫn thả được khối', async ({ page }) => {
+  await start(page);
+  await perfect(page); // ngón đầu chạm xuống, không nhấc
+  await nearCenter(page);
+  await root(page).dispatchEvent('pointerdown', { isPrimary: false, button: 0 });
+  await floors(page, 2);
+});
+
+test('giữ phím cách và chuột phải không thả khối', async ({ page }) => {
   await start(page);
   await nearCenter(page);
   await root(page).dispatchEvent('keydown', { key: ' ', code: 'Space', repeat: true });
   await root(page).dispatchEvent('pointerdown', { isPrimary: true, button: 2 });
-  await root(page).dispatchEvent('pointerdown', { isPrimary: false, button: 0 });
   await floors(page, 0);
 });
 
@@ -160,7 +168,7 @@ const watchEffects = (page: Page) => page.evaluate(() => {
 });
 const effects = (page: Page) => page.evaluate(() => (window as unknown as { effects: string[] }).effects);
 
-test('khớp, cắt và trượt cho ba hiệu ứng khác nhau, rồi tự hết sau 1 giây', async ({ page }) => {
+test('khớp, cắt và trượt cho ba hiệu ứng khác nhau, rồi tự hết', async ({ page }) => {
   await start(page);
   await watchEffects(page);
   await perfect(page);
