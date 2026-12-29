@@ -137,6 +137,21 @@ test.describe('360×640', () => {
     expect(await inView(page, last)).toBe(true);
   });
 
+  test('bấm nút chế độ rồi tạm dừng, chơi tiếp: bảng không nhảy về góc, phím mũi tên vẫn chạy', async ({ page }) => {
+    await start(page, 'hard');
+    await scroller(page).evaluate((e) => e.scrollTo(e.scrollWidth, e.scrollHeight));
+    const scroll = () => scroller(page).evaluate((e) => [e.scrollLeft, e.scrollTop]);
+    const before = await scroll();
+    await button(page, 'Cắm cờ').tap();
+    await expect(cell(page, 0)).toBeFocused();
+    await button(page, 'Tạm dừng').click();
+    await button(page, 'Chơi tiếp').click();
+    await expect(cell(page, 0)).toBeFocused();
+    expect(await scroll()).toEqual(before);
+    await page.keyboard.press('ArrowRight');
+    await expect(cell(page, 1)).toBeFocused();
+  });
+
   test('đổi cỡ màn 390×844 sang 360×640 giữa ván: hai nút vẫn thấy được', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await start(page, 'hard');

@@ -18,13 +18,14 @@ const content = (view: CellView) => {
   return <span aria-hidden="true">{view === 'closed' || view === 0 ? '' : view}</span>;
 };
 
-export function View({ board, t, locale, difficulty, mode, paused, hint, initialActive, onActive, onMode, onCellKey, pointer }: {
+export function View({ board, t, locale, difficulty, mode, paused, hint, initialActive, onActive, onMode, onCellKey, onOtherPointer, pointer }: {
   board: Board; t: Messages<typeof vi>; locale: Locale; difficulty: Difficulty; mode: TapMode; paused: boolean;
   hint: string;
   initialActive: number;
   onActive(index: number): void;
   onMode(mode: TapMode): void;
   onCellKey(e: KeyboardEvent): void;
+  onOtherPointer(e: PointerEvent): void;
   pointer: {
     onPointerDown(e: PointerEvent): void; onPointerMove(e: PointerEvent): void;
     onPointerUp(e: PointerEvent): void; onPointerCancel(e: PointerEvent): void;
@@ -41,7 +42,7 @@ export function View({ board, t, locale, difficulty, mode, paused, hint, initial
   useLayoutEffect(() => onActive(active), [active]);
 
   return (
-    <div class="do-min">
+    <div class="do-min" onPointerDown={onOtherPointer}>
       <div class="do-min-scroll">
         <div
           class="do-min-board" aria-label={t.board} {...grid.gridProps} {...pointer}
@@ -68,7 +69,8 @@ export function View({ board, t, locale, difficulty, mode, paused, hint, initial
           ))}
         </div>
       </div>
-      <div class="do-min-bar">
+      {/* Chạm nút không được kéo focus khỏi bàn: mũi tên vẫn chạy, chơi tiếp không nhảy về ô đầu. */}
+      <div class="do-min-bar" onMouseDown={(e) => e.preventDefault()}>
         <div class="do-min-info">
           {board.phase === 'ready' ? (
             <p class="do-min-hint">{hint}</p>

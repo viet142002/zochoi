@@ -10,6 +10,7 @@ import { vi } from './vi';
 
 const LONG_PRESS_MS = 400;
 const SLOP_PX = 10;
+const CLICK_WAIT_MS = 350; // click của một lần chạm đến ngay sau pointerup
 
 const cellOf = (e: Event): number | null => {
   const cell = (e.target as Element).closest('[data-cell]');
@@ -33,6 +34,7 @@ export const gameModule: GameModule = {
     let press: ReturnType<typeof setTimeout> | undefined;
     let start = { x: 0, y: 0 };
     let skipClick = false;
+    let expiry: ReturnType<typeof setTimeout> | undefined;
 
     const elapsed = () => Math.floor(clock.elapsedMs());
 
@@ -55,6 +57,19 @@ export const gameModule: GameModule = {
     function cancelPress() {
       clearTimeout(press);
       press = undefined;
+    }
+
+    // Không có click đi kèm thì bỏ dấu, để không nuốt lần kích hoạt sau (trình đọc màn hình chỉ bắn click).
+    function release(e: PointerEvent) {
+      cancelPress();
+      if (e.isPrimary && skipClick) expiry = setTimeout(() => (skipClick = false), CLICK_WAIT_MS);
+    }
+
+    // Ngón thứ hai ở bất cứ đâu trong game: ngón đầu không được mở ô hay cắm cờ.
+    function onOtherPointer(e: PointerEvent) {
+      if (e.isPrimary) return;
+      cancelPress();
+      skipClick = true;
     }
 
     /** Một nước mở hoặc cắm cờ; false khi không có gì đổi. */
@@ -91,9 +106,10 @@ export const gameModule: GameModule = {
     const pointer = {
       onPointerDown(e: PointerEvent) {
         cancelPress();
-        skipClick = !e.isPrimary; // ngón thứ hai: ngón đầu cũng không được mở ô
+        clearTimeout(expiry);
+        skipClick = false;
         const index = cellOf(e);
-        if (skipClick || index === null) return;
+        if (!e.isPrimary || index === null) return; // ngón thứ hai do onOtherPointer lo
         if (e.button === 2) {
           act(index, 'flag');
         } else if (e.pointerType !== 'mouse' && running) {
@@ -105,10 +121,12 @@ export const gameModule: GameModule = {
         }
       },
       onPointerMove(e: PointerEvent) {
-        if (press !== undefined && Math.hypot(e.clientX - start.x, e.clientY - start.y) > SLOP_PX) cancelPress();
+        if (press === undefined || Math.hypot(e.clientX - start.x, e.clientY - start.y) <= SLOP_PX) return;
+        cancelPress();
+        skipClick = true; // không cuộn được thì trình duyệt vẫn bắn click
       },
-      onPointerUp: cancelPress,
-      onPointerCancel: cancelPress,
+      onPointerUp: release,
+      onPointerCancel: release,
       onClick(e: MouseEvent) {
         const index = cellOf(e);
         if (!skipClick && index !== null) act(index, mode);
@@ -131,6 +149,7 @@ export const gameModule: GameModule = {
             draw();
           },
           onCellKey,
+          onOtherPointer,
           pointer,
         }),
         el,
@@ -155,6 +174,7 @@ export const gameModule: GameModule = {
       destroy: () => {
         running = false;
         cancelPress();
+        clearTimeout(expiry);
         syncClock();
         render(null, el);
       },

@@ -334,3 +334,35 @@ test('announce sau khi mở và sau khi đổi cờ', async () => {
   press(3, 'f');
   expect(ctx.announce).toHaveBeenLastCalledWith('Hàng 1, cột 4: có cờ. Còn 9 mìn');
 });
+
+test('kéo ngón tay 11 đến 15 px rồi nhả: click đi kèm không mở ô, lần chạm sau vẫn mở', async () => {
+  await mount();
+  fire('pointerdown', 0, { clientX: 0, clientY: 0 });
+  fire('pointermove', 0, { clientX: 12, clientY: 0 });
+  fire('pointerup', 0);
+  click(0);
+  expect(view(0)).toBe('closed');
+  tap(0);
+  expect(view(0)).toBe('0');
+});
+
+test('ngón thứ hai đặt ngoài bàn cũng hủy chạm giữ và lần chạm của ngón đầu', async () => {
+  await mount();
+  hold(3, 100);
+  el.querySelector('.do-min-bar')!.dispatchEvent(
+    new PointerEvent('pointerdown', { bubbles: true, isPrimary: false, pointerId: 2, pointerType: 'touch' }),
+  );
+  vi.advanceTimersByTime(500);
+  fire('pointerup', 3);
+  click(3);
+  expect(view(3)).toBe('closed');
+});
+
+test.each(['pointerup', 'pointercancel'])('%s không kèm click: lần kích hoạt sau không có pointerdown vẫn mở ô', async (end) => {
+  await mount();
+  hold(79);
+  fire(end, 79);
+  vi.advanceTimersByTime(400);
+  click(0); // trình đọc màn hình chỉ bắn click
+  expect(view(0)).toBe('0');
+});
