@@ -5,6 +5,8 @@ const common = { locale: 'vi-VN', serviceWorkers: 'block' } as const;
 
 export default defineConfig({
   testDir: 'e2e',
+  // Trên CI, lỗi hiện thành annotation đọc được mà không cần mở log.
+  reporter: process.env.CI ? [['github'], ['list']] : 'list',
   projects: [
     { name: 'chromium', use: { ...devices['Pixel 7'], ...common } },
     // Playwright chỉ hỗ trợ service worker trên Chromium.
