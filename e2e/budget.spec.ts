@@ -70,3 +70,20 @@ for (const dir of ['dist', 'dist-thu']) {
     });
   });
 }
+
+// Game trong `candidates` và game mẫu không được vào bản chính; precache chỉ liệt kê file có trong dist.
+test('dist không chứa code của game đang chờ cổng và game mẫu', async () => {
+  const registry = await readFile('src/games.ts', 'utf8');
+  const listed = registry.match(/const candidates[^=]*=\s*\[([^\]]*)\]/)![1]!;
+  const ids = [...listed.matchAll(/\w+/g)].map(
+    ([name]) => registry.match(new RegExp(`definition as ${name} \\} from '\\./games/([^/]+)/`))![1]!,
+  );
+  const files = (await readdir('dist', { recursive: true })).filter((f) => /\.(js|css|html)$/.test(f));
+  const found: string[] = [];
+  for (const file of files) {
+    const text = await readFile(join('dist', file), 'utf8');
+    for (const id of [...ids, 'mau'])
+      if (new RegExp(`id:(["'\`])${id}\\1|\\b${id}-`).test(text)) found.push(`${file}: ${id}`);
+  }
+  expect(found).toEqual([]);
+});

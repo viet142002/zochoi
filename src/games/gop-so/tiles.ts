@@ -2,9 +2,9 @@ import type { MoveResult } from './logic';
 
 export interface Tile { id: number; index: number; value: number; kind: 'still' | 'new' | 'merged' | 'ghost' }
 
-export function tilesFrom(cells: readonly number[]): Tile[] {
+export function tilesFrom(cells: readonly number[], firstId = 0): Tile[] {
   return cells.flatMap((value, index) => (value ? [{ value, index }] : []))
-    .map((t, id) => ({ ...t, id, kind: 'still' as const }));
+    .map((t, i) => ({ ...t, id: firstId + i, kind: 'still' as const }));
 }
 
 // Giữ nguyên thứ tự ô cũ, ô mới thêm ở cuối: đổi chỗ phần tử DOM sẽ làm mất transition,

@@ -71,7 +71,8 @@ export const gameModule: GameModule = {
       if (!previous) return;
       const changed = previous.score !== state.score;
       state = previous;
-      tiles = tilesFrom(state.cells);
+      // Mã chưa dùng: Preact tạo phần tử mới, ô không trượt từ chỗ của ô khác sang.
+      tiles = tilesFrom(state.cells, Math.max(...tiles.map((t) => t.id)) + 1);
       draw();
       if (changed) ctx.onScore(state.score);
       ctx.onSave();
@@ -85,10 +86,25 @@ export const gameModule: GameModule = {
       if (!e.repeat) play(dir);
     };
 
+    // Kéo bắt đầu và nhả trên cùng một nút vẫn sinh click: đã đi một nước thì bỏ click đó.
+    let swiped = false;
+    const onDown = () => {
+      swiped = false;
+    };
+    const onClick = (e: MouseEvent) => {
+      if (swiped && e.detail) e.stopPropagation(); // detail 0: bấm bằng phím, không phải do kéo
+      swiped = false;
+    };
+
     draw();
     void ctx.audio.load(SOUNDS);
     el.addEventListener('keydown', onKey);
-    const offSwipe = onSwipe(el, play);
+    el.addEventListener('pointerdown', onDown);
+    el.addEventListener('click', onClick, true);
+    const offSwipe = onSwipe(el, (dir) => {
+      swiped = true;
+      play(dir);
+    });
 
     return {
       getState: () => (touched ? state : null),
@@ -100,6 +116,8 @@ export const gameModule: GameModule = {
       },
       destroy: () => {
         el.removeEventListener('keydown', onKey);
+        el.removeEventListener('pointerdown', onDown);
+        el.removeEventListener('click', onClick, true);
         offSwipe();
         render(null, el);
       },

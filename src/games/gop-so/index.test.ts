@@ -205,3 +205,36 @@ describe('âm thanh', () => {
     expect(el.querySelector('[role=grid]')).not.toBeNull();
   });
 });
+
+test('hoàn tác dựng ô mới hoàn toàn, kể cả hai lần liền: không ô nào giữ phần tử cũ để trượt', () => {
+  const nodes = () => [...el.querySelectorAll('.gop-so-tile')];
+  for (const k of ['ArrowLeft', 'ArrowUp', 'ArrowRight']) press(k);
+  for (let i = 0; i < 2; i++) {
+    const before = nodes();
+    undoButton().click();
+    const after = nodes();
+    expect(after.length).toBeGreaterThan(0);
+    expect(after.filter((n) => before.includes(n))).toEqual([]);
+  }
+});
+
+test('kéo chuột bắt đầu và kết thúc trên nút Hoàn tác chỉ đi một nước, không hoàn tác', async () => {
+  await open({ savedState: state([0, 2], { history: [{ cells: state([2]).cells, score: 0, rng: 1 }] }) });
+  const fire = (type: string, x: number) =>
+    undoButton().dispatchEvent(new PointerEvent(type, { pointerId: 1, isPrimary: true, clientX: x, clientY: 0, bubbles: true }));
+  const click = (detail: number) =>
+    undoButton().dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail }));
+  fire('pointerdown', 100);
+  fire('pointermove', 40);
+  fire('pointerup', 40);
+  click(1);
+  expect(ctx.onSave).toHaveBeenCalledTimes(1);
+  expect(undoButton().textContent).toContain('còn 3');
+  click(0); // Enter trên nút sau khi vuốt vẫn chạy
+  expect(undoButton().textContent).toContain('còn 2');
+  fire('pointerdown', 100);
+  fire('pointerup', 100);
+  press('ArrowLeft');
+  click(1); // lần bấm thường sau đó cũng chạy
+  expect(undoButton().textContent).toContain('còn 1');
+});

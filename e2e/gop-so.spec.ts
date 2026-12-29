@@ -132,18 +132,15 @@ async function fits(page: Page) {
   expect(await page.getByTestId('stage').evaluate((e) => e.scrollHeight <= e.clientHeight && e.scrollWidth <= e.clientWidth)).toBe(true);
 }
 
-test('màn 360×640, 390×844 và 1280×800, cả ba mức: bàn nằm trọn trong vùng chơi, không cuộn, không che nút', async ({ page }) => {
-  for (const difficulty of ['easy', 'medium', 'hard'] as const) {
-    await page.goto('/');
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.evaluate(() => indexedDB.deleteDatabase('zochoi'));
+for (const difficulty of ['easy', 'medium', 'hard'] as const) {
+  test(`màn 360×640, 390×844 và 1280×800, mức ${difficulty}: bàn nằm trọn trong vùng chơi, không cuộn, không che nút`, async ({ page }) => {
     await openGame(page, 'gop-so', { difficulty });
     for (const [width, height] of [[360, 640], [390, 844], [1280, 800]] as const) {
       await page.setViewportSize({ width, height });
       await fits(page);
     }
-  }
-});
+  });
+}
 
 test.describe('tiếng Anh, giao diện tối', () => {
   test.use({ locale: 'en-US', colorScheme: 'dark', viewport: { width: 360, height: 640 } });
@@ -164,4 +161,14 @@ test('giảm hiệu ứng: ô mới hiện ngay sau nước đi', async ({ page 
   const fresh = page.locator('.gop-so-new > .gop-so-face');
   await expect(fresh).toHaveCount(1);
   expect(await fresh.evaluate((e) => [getComputedStyle(e).animationName, getComputedStyle(e).opacity])).toEqual(['none', '1']);
+});
+
+test('kéo chuột từ nút Hoàn tác rồi nhả trên nút: đi một nước, không hoàn tác', async ({ page }) => {
+  await start(page);
+  await press(page, 4);
+  const box = (await undo(page).boundingBox())!;
+  const before = await labels(page);
+  await drag(page, box.x + box.width - 10, box.y + box.height / 2);
+  await expect(undo(page)).toContainText('còn 3');
+  expect(await labels(page)).not.toEqual(before);
 });
