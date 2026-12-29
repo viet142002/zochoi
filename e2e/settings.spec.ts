@@ -161,7 +161,7 @@ test('không có navigator.vibrate thì không có dòng Rung khi chạm', async
   await page.goto('/#/cai-dat');
   await expect(page.getByRole('switch', { name: 'Âm thanh' })).toBeVisible();
   await expect(page.getByText('Rung khi chạm')).toBeHidden();
-  await expect(page.getByText('Chất lượng 3D')).toBeHidden(); // chưa có game 3D
+  await expect(page.getByText('Chất lượng 3D')).toBeVisible(); // bản test đã có game 3D
 });
 
 test('màn Kỷ lục và Cài đặt rộng 360 px không cuộn ngang, vùng chạm tối thiểu 44 px', async ({ page }) => {
