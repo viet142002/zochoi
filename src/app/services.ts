@@ -8,6 +8,20 @@ import { strings, type Strings } from '../i18n';
 export interface Services { storage: Storage; audio: ReturnType<typeof createAudio>; announce(text: string): void }
 export const ServicesContext = createContext<Services>(null!);
 
+let playing = false;
+const playingListeners = new Set<() => void>();
+/** true từ khi vào màn chơi đến khi ván kết thúc hoặc rời màn. */
+export const isPlaying = (): boolean => playing;
+export function onPlayingChange(fn: () => void): () => void {
+  playingListeners.add(fn);
+  return () => void playingListeners.delete(fn);
+}
+export function setPlaying(next: boolean): void {
+  if (next === playing) return;
+  playing = next;
+  playingListeners.forEach((fn) => fn());
+}
+
 export function useStorage(): Storage {
   const { storage } = useContext(ServicesContext);
   const [, redraw] = useReducer((n: number) => n + 1, 0);

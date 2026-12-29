@@ -386,3 +386,8 @@
 .help > .btn {
   width: 100%;
 }
+
+.warning {
+  color: var(--danger);
+  font-weight: 600;
+}

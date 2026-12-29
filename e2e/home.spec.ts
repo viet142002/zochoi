@@ -4,8 +4,7 @@ import { expect, openGame, seedSave, test } from './fixtures';
 const save = { gameId: 'mau', difficulty: 'medium', saveVersion: 1, value: 3, state: { count: 3, rng: 1 }, updatedAt: 1 } as const;
 const card = (page: Page) => page.getByRole('link', { name: /Game Mẫu/ });
 
-// Cần màn chơi: mở lại ở Task 9.
-test.fixme('chọn game, bấm Chơi, lần đầu thấy hướng dẫn, lần sau vào thẳng', async ({ page }) => {
+test('chọn game, bấm Chơi, lần đầu thấy hướng dẫn, lần sau vào thẳng', async ({ page }) => {
   await page.goto('/');
   await card(page).click();
   await page.getByRole('button', { name: 'Chơi', exact: true }).click();
@@ -43,11 +42,12 @@ test('độ khó lần trước được chọn sẵn', async ({ page }) => {
   await expect(page.getByRole('radio', { name: /^Khó/ })).toBeChecked();
 });
 
-test.fixme('có ván dở: thẻ Đang chơi dở hiện đầu trang, bấm Chơi tiếp vào đúng ván', async ({ page }) => {
+test('có ván dở: thẻ Đang chơi dở hiện đầu trang, bấm Chơi tiếp vào đúng ván', async ({ page }) => {
   await page.goto('/');
   await seedSave(page, save);
   await expect(page.getByText('Đang chơi dở')).toBeVisible();
   await page.getByRole('link', { name: 'Chơi tiếp' }).click();
+  await page.getByRole('button', { name: 'Đã hiểu' }).click(); // máy này chưa xem hướng dẫn
   await expect(page.getByTestId('hud-value')).toHaveText('3');
 });
 
@@ -146,4 +146,14 @@ test('đi hết trang chủ bằng phím Tab và Enter', async ({ page, browserN
   }
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Game Mẫu' })).toBeVisible();
+});
+
+test('không mở được IndexedDB thì trang chủ báo kỷ lục không được lưu', async ({ page }) => {
+  await page.addInitScript(() => {
+    indexedDB.open = () => {
+      throw new Error('bị chặn');
+    };
+  });
+  await page.goto('/');
+  await expect(page.getByText('Kỷ lục sẽ không được lưu')).toBeVisible();
 });

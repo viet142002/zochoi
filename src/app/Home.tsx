@@ -53,6 +53,7 @@ export function Home() {
           ))}
         </div>
       </header>
+      {!storage.available && <p class="warning" role="status">{t.storageOff}</p>}
       <div class={save ? 'home-body has-save' : 'home-body'}>
         {save && <ResumeCard save={save} />}
         <div>

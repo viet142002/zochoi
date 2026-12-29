@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { DIFFICULTIES, type Difficulty, type GameDefinition } from '../core/types';
-import { formatValue } from '../i18n';
+import { formatValue, type Strings } from '../i18n';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { DifficultyBadge } from '../ui/DifficultyBadge';
 import { Icon } from '../ui/Icon';
@@ -8,6 +8,13 @@ import { HelpView } from './HelpView';
 import { Cover } from './Home';
 import { navigate } from './router';
 import { useStorage, useText } from './services';
+
+/** Câu trong hộp hỏi bỏ ván: nói rõ ván cũ được tính thế nào. */
+export function abandonBody(def: GameDefinition, t: Strings, level: Difficulty, value: string): string {
+  if (def.onAbandon === 'record') return t.abandonRecord(value);
+  if (def.onAbandon === 'discard') return t.abandonDiscard;
+  return t.abandonLoss(t[level]);
+}
 
 export function GameSetup({ def }: { def: GameDefinition }) {
   const storage = useStorage();
@@ -72,11 +79,7 @@ export function GameSetup({ def }: { def: GameDefinition }) {
       {dialog === 'abandon' && save && (
         <ConfirmDialog
           title={t.abandonTitle}
-          body={
-            def.onAbandon === 'record' ? t.abandonRecord(value)
-            : def.onAbandon === 'discard' ? t.abandonDiscard
-            : t.abandonLoss(t[save.difficulty])
-          }
+          body={abandonBody(def, t, save.difficulty, value)}
           confirm={t.abandonConfirm}
           danger
           onConfirm={() => void abandon()}

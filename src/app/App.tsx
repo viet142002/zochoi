@@ -5,6 +5,7 @@ import { findGame } from '../games';
 import { strings } from '../i18n';
 import { GameSetup } from './GameSetup';
 import { Home, Nav } from './Home';
+import { PlayScreen } from './PlayScreen';
 import { toHash, useRoute, type Route } from './router';
 import { ServicesContext, useText, type Services } from './services';
 
@@ -29,16 +30,16 @@ function Screen() {
   useLayoutEffect(() => scrollTo(0, 0), [toHash(route)]);
   if (route.name === 'home') return <Home />;
   if (route.name === 'setup') return <GameSetup key={route.gameId} def={findGame(route.gameId)!} />;
+  if (route.name === 'play') return <PlayScreen key={route.gameId} def={findGame(route.gameId)!} />;
   return <Placeholder route={route} />;
 }
 
-/** Màn chơi (Task 9), Kỷ lục, Cài đặt (Task 10) và Cài web (Task 12) chưa vẽ. */
-function Placeholder({ route }: { route: Route }) {
+/** Kỷ lục, Cài đặt (Task 10) và Cài web (Task 12) chưa vẽ. */
+function Placeholder({ route }: { route: Exclude<Route, { name: 'home' | 'setup' | 'play' }> }) {
   const { locale } = useText();
   const t = strings(locale);
   const title =
-    route.name === 'play' ? findGame(route.gameId)!.name[locale]
-    : route.name === 'records' ? t.navRecords
+    route.name === 'records' ? t.navRecords
     : route.name === 'install' ? t.installTitle
     : t.navSettings;
   return (

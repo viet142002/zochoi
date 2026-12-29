@@ -187,7 +187,10 @@ export async function openStorage(
       touchSave(save.gameId);
       saves.set(save.gameId, save);
       // Không await gì trước lệnh put: phải kịp ghi khi trang bị ẩn.
-      const written = write(['saves'], (tx) => put(tx, 'saves', save));
+      const written = write(['saves'], (tx) => {
+        put(tx, 'saves', save);
+        tx.commit(); // không chờ sự kiện của request: trang đang tải lại thì sự kiện đó không tới
+      });
       notify();
       await written;
     },
