@@ -1,0 +1,173 @@
+.gop-so-root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  container-type: size;
+}
+
+.gop-so-play {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.gop-so-board {
+  --gop-so-bg: #A3B1CF;
+  --gop-so-empty: #BBC6DE;
+  width: min(100cqw - 32px, 100cqh - 140px, 480px);
+  aspect-ratio: 1;
+  flex: none;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--gop-so-bg);
+}
+
+:root[data-theme='dark'] .gop-so-board {
+  --gop-so-bg: var(--surface-2);
+  --gop-so-empty: var(--card);
+}
+
+.gop-so-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.gop-so-grid,
+.gop-so-tiles {
+  position: absolute;
+  inset: 0;
+}
+
+.gop-so-grid {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+}
+
+.gop-so-row {
+  display: flex;
+  flex: 1;
+}
+
+.gop-so-cell {
+  flex: 1;
+  margin: 4px;
+  border-radius: 10px;
+  background: var(--gop-so-empty);
+}
+
+.gop-so-tiles {
+  pointer-events: none;
+}
+
+.gop-so-tile {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% / var(--gop-so-size));
+  height: calc(100% / var(--gop-so-size));
+  container-type: size;
+  transition: transform 100ms ease-out;
+}
+
+.gop-so-face {
+  position: absolute;
+  inset: 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--tile);
+  color: var(--tile-ink);
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 44cqw;
+  font-variant-numeric: tabular-nums;
+}
+
+.gop-so-new > .gop-so-face,
+.gop-so-merged > .gop-so-face {
+  animation: gop-so-pop 120ms ease-out 100ms backwards;
+}
+
+@keyframes gop-so-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+.gop-so-face[data-digits='3'] { font-size: 34cqw; }
+.gop-so-face[data-digits='4'] { font-size: 27cqw; }
+.gop-so-face[data-digits='5'] { font-size: 22cqw; }
+.gop-so-face[data-digits='6'] { font-size: 18cqw; }
+
+.gop-so-face { --tile: #6B2FA0; --tile-ink: #FFFFFF; }
+.gop-so-face[data-value='2'] { --tile: #FFFFFF; --tile-ink: #16203A; }
+.gop-so-face[data-value='4'] { --tile: #FFE9B5; --tile-ink: #16203A; }
+.gop-so-face[data-value='8'] { --tile: #FFC53D; --tile-ink: #16203A; }
+.gop-so-face[data-value='16'] { --tile: #FF9F78; --tile-ink: #16203A; }
+.gop-so-face[data-value='32'] { --tile: #FF6B57; --tile-ink: #16203A; }
+.gop-so-face[data-value='64'] { --tile: #8FD3FF; --tile-ink: #16203A; }
+.gop-so-face[data-value='128'] { --tile: #3867FF; --tile-ink: #FFFFFF; }
+.gop-so-face[data-value='256'] { --tile: #B9A7FF; --tile-ink: #16203A; }
+.gop-so-face[data-value='512'] { --tile: #16203A; --tile-ink: #FFC53D; }
+.gop-so-face[data-value='1024'] { --tile: #0B6E4A; --tile-ink: #FFFFFF; }
+.gop-so-face[data-value='2048'] { --tile: #C62F1D; --tile-ink: #FFFFFF; }
+.gop-so-face[data-value='512'] { box-shadow: inset 0 0 0 2px #FFC53D; }
+
+/* Ô đá: họa tiết sọc, không chỉ khác màu. */
+.gop-so-face[data-value='-1'] {
+  background: repeating-linear-gradient(45deg, var(--muted) 0 8px, color-mix(in srgb, var(--muted) 70%, var(--bg)) 8px 14px);
+}
+
+.gop-so-hint {
+  max-width: 480px;
+  margin: 8px 16px 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.gop-so-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+}
+
+.gop-so-undo[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Cho trình đọc màn hình; hiện đè lên thanh dưới khi nhận focus. */
+.gop-so-dirs {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  display: flex;
+  gap: 8px;
+  padding: 0;
+  translate: -50% 0;
+  clip-path: inset(50%);
+}
+
+.gop-so-dirs:focus-within {
+  clip-path: none;
+  background: var(--bg);
+}
+
+.gop-so-dirs button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}

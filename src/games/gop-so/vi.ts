@@ -1,0 +1,18 @@
+export const vi = {
+  board: (size: number) => `Bàn ${size}×${size}`,
+  cell: (row: number, col: number, content: string) => `Hàng ${row}, cột ${col}: ${content}`,
+  empty: 'trống',
+  stone: 'ô đá',
+  hint: 'Vuốt hoặc bấm phím mũi tên để gộp hai ô cùng số',
+  goal: 'Đạt 2048 rồi! Cứ chơi tiếp để lấy thêm điểm.',
+  undo: (left: number) => `Hoàn tác · còn ${left}`,
+  undone: 'Đã lùi một nước.',
+  gained: (points: string) => `Cộng ${points} điểm.`,
+  spawned: (value: number, row: number, col: number) => `Ô mới: ${value} ở hàng ${row}, cột ${col}.`,
+  noMove: 'Không ô nào dịch chuyển.',
+  moves: 'Đẩy các ô',
+  left: 'Sang trái',
+  up: 'Lên trên',
+  right: 'Sang phải',
+  down: 'Xuống dưới',
+};
