@@ -88,6 +88,7 @@
 .do-min-row > .do-min-cell {
   flex: none;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   scroll-margin: 44px;
 }
 
