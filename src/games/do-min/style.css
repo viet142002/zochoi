@@ -1,0 +1,58 @@
+.do-min-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  color: var(--ink);
+  font: 700 20px var(--font-title);
+}
+
+/* Khe giữa các ô vẽ bên trong ô, nên vùng chạm vẫn liền nhau. */
+.do-min-cell::before {
+  content: '';
+  position: absolute;
+  inset: 1.5px;
+  border-radius: 6px;
+  background: var(--card);
+}
+
+.do-min-cell > svg {
+  position: relative;
+}
+
+/* Chữ là nút văn bản: cần một hộp định vị để nằm trên ::before. */
+.do-min-cell > span {
+  position: relative;
+}
+
+.do-min-cell[data-view='closed']::before,
+.do-min-cell[data-view='flag']::before { background: var(--mine); }
+.do-min-cell[data-view='exploded']::before { background: var(--danger); }
+.do-min-cell[data-view='flag'] { color: var(--mine-flag); }
+.do-min-cell[data-view='wrong-flag'] { color: var(--danger); }
+.do-min-cell[data-view='exploded'] { color: var(--card); }
+.do-min-cell[data-view='1'] { color: var(--accent); }
+.do-min-cell[data-view='2'] { color: var(--ok); }
+.do-min-cell[data-view='3'] { color: var(--danger); }
+
+.do-min-sample {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+
+.do-min-sample-grid {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, 44px);
+}
+
+.do-min-sample p {
+  margin: 0;
+  font-weight: 600;
+}
