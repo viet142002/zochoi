@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { expect, openGame, seedSave, test } from './fixtures';
+import { expect, openGame, seed, seedSave, test } from './fixtures';
 
 const value = (page: Page) => page.getByTestId('hud-value');
 const best = (page: Page) => page.getByTestId('hud-best');
@@ -236,4 +236,48 @@ test('vào ra game 20 lần: vùng chơi rỗng sau mỗi lần ra', async ({ pa
     await page.getByRole('link', { name: 'Chơi tiếp' }).click();
     await expect(button(page, '+1')).toBeFocused(); // game đã mount lại
   }
+});
+
+test('hai tab: tab cũ không hiện và không đè ván mới hơn của tab kia', async ({ page, context }) => {
+  await page.goto('/');
+  await expect(page.locator('a.card').first()).toBeVisible();
+  const b = await context.newPage();
+  await b.goto(page.url());
+  await start(b, 2);
+  await button(b, 'Tạm dừng').click();
+  await button(b, 'Trang chủ').click();
+  await expect(b.locator('.resume')).toBeVisible();
+
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); // quay lại tab
+  await expect(page.locator('.resume')).toContainText('2 điểm');
+
+  // Hai cửa sổ cạnh nhau: không có visibilitychange.
+  await b.getByRole('link', { name: 'Chơi tiếp' }).click();
+  await expect(button(b, '+1')).toBeFocused();
+  await button(b, '+1').click();
+  await button(b, 'Tạm dừng').click();
+  await button(b, 'Trang chủ').click();
+  await expect(b.locator('.resume')).toContainText('3 điểm');
+  await page.getByRole('link', { name: 'Chơi tiếp' }).click();
+  await expect(value(page)).toHaveText('3');
+});
+
+test('360 px: kỷ lục chuỗi thắng trên thanh đầu không chui dưới nút tạm dừng', async ({ page, site }) => {
+  // Bản test chưa có game tính chuỗi thắng: đổi game mẫu sang chuỗi thắng.
+  const main = readdirSync('dist-test/assets').find((f) => /^index-.*\.js$/.test(f))!;
+  const source = readFileSync(`dist-test/assets/${main}`, 'utf8');
+  const patched = source.replace(/metric:(["'`])score\1/, 'metric:$1streak$1');
+  expect(patched).not.toBe(source);
+  site.override(`/assets/${main}`, patched);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/');
+  await seed(page, 'records', {
+    gameId: 'mau', difficulty: 'easy', plays: 3, wins: 3, best: 3, achievedAt: 1, currentStreak: 3,
+  });
+  await openGame(page, 'mau');
+  await expect(best(page)).toHaveText('3 trận');
+  const pause = (await page.getByTestId('hud-pause').boundingBox())!;
+  const text = (await best(page).boundingBox())!;
+  expect(text.x + text.width).toBeLessThanOrEqual(pause.x);
+  expect(pause.x + pause.width).toBeLessThanOrEqual(360);
 });

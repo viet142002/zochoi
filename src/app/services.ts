@@ -11,7 +11,7 @@ export const ServicesContext = createContext<Services>(null!);
 
 let playing = false;
 const playingListeners = new Set<() => void>();
-/** true từ khi vào màn chơi đến khi ván kết thúc hoặc rời màn. */
+/** true khi đang ở màn chơi, kể cả bảng kết quả: tải lại ở đó sẽ tự vào ván mới. */
 export const isPlaying = (): boolean => playing;
 export function onPlayingChange(fn: () => void): () => void {
   playingListeners.add(fn);
@@ -28,6 +28,12 @@ export function useStorage(): Storage {
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   useLayoutEffect(() => storage.subscribe(() => redraw(0)), [storage]);
   return storage;
+}
+
+/** Nút Tải lại: có bản mới đang chờ thì kích hoạt nó, nếu không tải lại bản cũ sẽ lỗi mãi. */
+export function useReload(): () => void {
+  const { offline } = useContext(ServicesContext);
+  return () => (offline?.updateReady ? offline.applyUpdate() : location.reload());
 }
 
 export function useText(): { t: Strings; locale: Locale } {

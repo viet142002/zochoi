@@ -36,7 +36,8 @@ export function ResultSheet(p: {
       {!standalone && !inApp && !storage.meta.installHintDismissed && (
         <InstallHint onSkip={() => void storage.setMeta({ installHintDismissed: true })} />
       )}
-      <UpdatePrompt />
+      {/* Rời /choi trước khi tải lại, nếu không ván mới tự bắt đầu. */}
+      <UpdatePrompt before={p.onChangeLevel} />
     </Sheet>
   );
 }

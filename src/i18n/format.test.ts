@@ -8,6 +8,8 @@ test.each([
   ['distance', 1240, 'vi', 'plain', '1.240 m'], ['distance', 1240, 'en', 'unit', '1,240 m'],
   ['streak', 4, 'vi', 'unit', '4 trận thắng liên tiếp'], ['streak', 4, 'en', 'unit', '4 wins in a row'],
   ['streak', 1, 'en', 'unit', '1 win in a row'], ['streak', 4, 'vi', 'plain', '4'],
+  ['streak', 3, 'vi', 'short', '3 trận'], ['streak', 1, 'en', 'short', '1 win'], ['streak', 3, 'en', 'short', '3 wins'],
+  ['score', 2, 'vi', 'short', '2 điểm'],
   ['floors', 1, 'en', 'unit', '1 floor'], ['floors', 31, 'vi', 'unit', '31 tầng'],
 ] as const)('%s %d %s %s', (m, v, l, s, out) => expect(formatValue(m, v, l, s)).toBe(out));
 

@@ -25,6 +25,10 @@ async function start(): Promise<void> {
   const offline = import.meta.env.PROD ? startOffline({ ...playing, reload }) : undefined;
   const storage = await openStorage({ onVersionChange: () => whenIdle(playing, reload) });
   applyTheme(storage.settings.theme);
+  // Tab khác có thể đã ghi trong lúc tab này ẩn.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && !isPlaying()) void storage.refresh();
+  });
   requestPersist(currentPlatform(), 'start');
   const audio = createAudio(() => storage.settings.sound);
   // Trên màn cảm ứng, iOS và Chrome chỉ coi pointerup, không coi pointerdown, là thao tác được phép bật tiếng.

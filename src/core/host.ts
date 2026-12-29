@@ -89,7 +89,8 @@ export function createHost(o: {
   async function save() {
     const target = instance;
     if (!target || ended) return;
-    const snapshot = guard(() => target.getState());
+    // Bản sao: game sửa tiếp đối tượng đã trả cũng không đổi ván đã lưu.
+    const snapshot = guard(() => structuredClone(target.getState()));
     if (snapshot === null || snapshot === undefined) return;
     // Không await gì trước putSave: phải kịp ghi khi trang bị ẩn.
     await storage.putSave({

@@ -409,3 +409,12 @@ describe('lỗi', () => {
     expect(storage.save('fake')).toMatchObject({ saveVersion: 2, state: { a: 1 } });
   });
 });
+
+test('ván lưu là bản sao: game sửa tiếp đối tượng đã trả thì ván đã lưu không đổi', async () => {
+  const { g, host, storage } = await started();
+  const live = { board: [1] };
+  g.last.getState = () => live;
+  await host.flush();
+  live.board.push(2);
+  expect(storage.save('fake')!.state).toEqual({ board: [1] });
+});

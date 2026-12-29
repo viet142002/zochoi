@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { GameDefinition, HelpContent, Locale } from '../core/types';
 import { Icon } from '../ui/Icon';
-import { useText } from './services';
+import { useReload, useText } from './services';
 
 export function HelpView({ def, onClose }: { def: GameDefinition; onClose(): void }) {
   const { t, locale } = useText();
+  const reload = useReload();
   const dialog = useRef<HTMLDialogElement>(null);
   const [content, setContent] = useState<Record<Locale, HelpContent> | 'failed'>();
   useLayoutEffect(() => {
@@ -34,7 +35,7 @@ export function HelpView({ def, onClose }: { def: GameDefinition; onClose(): voi
       </header>
       {content === 'failed' && (
         <p>
-          {t.loadFailed} <button type="button" class="btn btn-secondary" onClick={() => location.reload()}>{t.reload}</button>
+          {t.loadFailed} <button type="button" class="btn btn-secondary" onClick={reload}>{t.reload}</button>
         </p>
       )}
       {help && (

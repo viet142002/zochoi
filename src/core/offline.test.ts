@@ -186,3 +186,15 @@ test('whenIdle chạy đúng một lần', () => {
   f.play(false);
   expect(run).toHaveBeenCalledOnce();
 });
+
+test('bấm Cập nhật ngay trên màn chơi (game tải lỗi) thì tải lại, không đợi rời màn', async () => {
+  const registration = active();
+  registration.waiting = new Worker();
+  const f = fake({ controller: true, registration });
+  const offline = f.start();
+  await tick();
+  f.play(true);
+  offline.applyUpdate();
+  f.change();
+  expect(f.reload).toHaveBeenCalledOnce();
+});

@@ -9,7 +9,7 @@ import { HelpView } from './HelpView';
 import { PauseMenu, Sheet } from './PauseMenu';
 import { ResultSheet } from './ResultSheet';
 import { navigate, setBackGuard } from './router';
-import { ServicesContext, setPlaying, useStorage, useText } from './services';
+import { ServicesContext, setPlaying, useReload, useStorage, useText } from './services';
 import './play.css';
 
 const LANDSCAPE = '(orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
@@ -21,10 +21,11 @@ export function PlayScreen({ def }: { def: GameDefinition }) {
   const storage = useStorage();
   const { t, locale } = useText();
   const { audio, announce } = useContext(ServicesContext);
+  const reload = useReload();
   const stage = useRef<HTMLDivElement>(null);
   const hostRef = useRef<GameHost>(null);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
-  const [level] = useState<Difficulty>(
+  const [level, setLevel] = useState<Difficulty>(
     () => storage.save(def.id)?.difficulty ?? storage.meta.lastDifficulty[def.id] ?? 'easy',
   );
   const [reducedMotion] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -48,7 +49,6 @@ export function PlayScreen({ def }: { def: GameDefinition }) {
     const pause = () => host.pause();
     const unsubscribe = host.subscribe(() => {
       redraw(0);
-      setPlaying(host.state.phase !== 'ended');
       // Vào ván khi trang đang ẩn hoặc máy đang nằm ngang. Hoãn lại vì host gọi resume() sau khi báo.
       if (active() && (hidden() || landscape.matches)) queueMicrotask(pause);
     });
@@ -86,7 +86,16 @@ export function PlayScreen({ def }: { def: GameDefinition }) {
   }, []);
 
   useLayoutEffect(() => {
-    if (seen) void hostRef.current!.start();
+    if (!seen) return;
+    const host = hostRef.current!;
+    // Tab khác có thể đã ghi ván mới hơn. Rời màn trước khi đọc xong thì host đã hủy, start() không làm gì.
+    void storage.refresh().then(() => {
+      const saved = storage.save(def.id);
+      if (saved) setLevel(saved.difficulty);
+      void host.start();
+      // Vào ván lúc máy nằm ngang thì đứng yên chờ, kể cả khi đã xoay lại trong lúc đọc.
+      if (rotated) host.pause();
+    });
   }, [seen]);
 
   useLayoutEffect(() => {
@@ -131,7 +140,7 @@ export function PlayScreen({ def }: { def: GameDefinition }) {
           )}
           <div class="hud-item">
             <span>{t.best}</span>
-            <strong data-testid="hud-best">{best === null ? t.notPlayed : formatValue(def.metric, best, locale, 'unit')}</strong>
+            <strong data-testid="hud-best">{best === null ? t.notPlayed : formatValue(def.metric, best, locale, 'short')}</strong>
           </div>
           <button
             type="button" class="round" aria-label={t.pause} data-testid="hud-pause"
@@ -160,7 +169,7 @@ export function PlayScreen({ def }: { def: GameDefinition }) {
             {state!.error === 'load' ? (
               <>
                 <p>{t.loadFailed}</p>
-                <button type="button" class="btn btn-primary" onClick={() => location.reload()}>{t.reload}</button>
+                <button type="button" class="btn btn-primary" onClick={reload}>{t.reload}</button>
               </>
             ) : (
               <>

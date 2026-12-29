@@ -85,7 +85,9 @@ export function startOffline(o: Playing & { reload(): void }): OfflineService {
       }
       if (reloading) return;
       reloading = true;
-      whenIdle(o, o.reload);
+      // Người chơi tự bấm (bảng kết quả, màn lỗi) thì không đợi rời màn chơi.
+      if (updating) o.reload();
+      else whenIdle(o, o.reload);
     });
     // Web đã cài trên iPhone có thể mở nhiều ngày.
     document.addEventListener('visibilitychange', () => {

@@ -11,6 +11,9 @@ const units = {
   },
 };
 
+// Thanh đầu màn chơi hẹp: chỉ chuỗi thắng cần đơn vị ngắn.
+const streakShort = { vi: { one: '{n} trận', other: '{n} trận' }, en: { one: '{n} win', other: '{n} wins' } };
+
 export function formatNumber(n: number, locale: Locale): string {
   return new Intl.NumberFormat(tags[locale]).format(n);
 }
@@ -28,10 +31,11 @@ function formatTime(ms: number): string {
   return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 }
 
-export function formatValue(metric: Metric, value: number, locale: Locale, style: 'plain' | 'unit'): string {
+export function formatValue(metric: Metric, value: number, locale: Locale, style: 'plain' | 'unit' | 'short'): string {
   if (metric === 'timeMs') return formatTime(value);
   if (metric === 'distance') return `${formatNumber(value, locale)} m`; // mét luôn đi kèm, kể cả 'plain'
-  return style === 'plain' ? formatNumber(value, locale) : plural(locale, value, units[metric][locale]);
+  if (style === 'plain') return formatNumber(value, locale);
+  return plural(locale, value, style === 'short' && metric === 'streak' ? streakShort[locale] : units[metric][locale]);
 }
 
 export function formatDate(ms: number, locale: Locale): string {

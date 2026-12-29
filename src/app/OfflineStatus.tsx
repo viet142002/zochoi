@@ -32,14 +32,17 @@ export function OfflineStatus() {
   );
 }
 
-export function UpdatePrompt() {
+export function UpdatePrompt(p: { before?(): void }) {
   const offline = useOffline();
   const { t } = useText();
   if (!offline?.updateReady) return null;
   return (
     <div class="update" role="status">
       <span>{t.updateReady}</span>
-      <button type="button" class="btn btn-secondary" onClick={() => offline.applyUpdate()}>{t.updateNow}</button>
+      <button type="button" class="btn btn-secondary" onClick={() => {
+          p.before?.();
+          offline.applyUpdate();
+        }}>{t.updateNow}</button>
     </div>
   );
 }
