@@ -2,8 +2,8 @@ import type { GameDefinition } from './core/types';
 import { definition as gopSo } from './games/gop-so/definition';
 import { definition as mau } from './games/mau/definition';
 
-const released: GameDefinition[] = []; // đã qua cổng máy thật
-const candidates: GameDefinition[] = [gopSo]; // chỉ có trong bản test và bản thử
+const released: GameDefinition[] = [gopSo]; // đã qua cổng máy thật
+const candidates: GameDefinition[] = []; // chỉ có trong bản test và bản thử
 // Game mẫu có trong bản test, và trong bản thử cho đến khi có game thật đầu tiên.
 // Viết thẳng một biểu thức để bản chính chỉ còn `released`, bundler bỏ được code của `candidates`.
 export const GAMES: readonly GameDefinition[] =
