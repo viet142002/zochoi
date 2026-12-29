@@ -15,6 +15,7 @@ export const en: Messages<typeof vi> = {
   playNew: 'New game',
   howToPlay: 'How to play',
   notPlayed: 'Not played',
+  difficulty: 'Difficulty',
   noRecords: 'No records yet. Play a game to start.',
   noGames: 'No games yet.',
   back: 'Back',

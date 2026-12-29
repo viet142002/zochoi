@@ -1,4 +1,5 @@
-import { test as base } from '@playwright/test';
+import { expect, test as base, type Page } from '@playwright/test';
+import type { Difficulty, GameSave } from '../src/core/types';
 import { startServer } from './static-server';
 
 export const test = base.extend<{ site: Awaited<ReturnType<typeof startServer>> }>({
@@ -11,5 +12,40 @@ export const test = base.extend<{ site: Awaited<ReturnType<typeof startServer>> 
     await use(site.url);
   },
 });
+
+const levels: Record<Difficulty, number> = { easy: 0, medium: 1, hard: 2 };
+
+/** Vào ván qua giao diện; hạt giống cố định. */
+export async function openGame(page: Page, id: string, o: { difficulty?: Difficulty; seed?: number } = {}): Promise<void> {
+  await page.goto(`/?seed=${o.seed ?? 1}#/${id}`);
+  await page.getByRole('radio').nth(levels[o.difficulty ?? 'easy']).check();
+  await page.getByRole('button', { name: /^(Chơi|Play)$/ }).click();
+  const gotIt = page.getByRole('button', { name: /^(Đã hiểu|Got it)$/ });
+  await expect(gotIt.or(page.getByTestId('hud-pause'))).toBeVisible();
+  if (await gotIt.isVisible()) await gotIt.click();
+}
+
+/** Ghi sẵn một ván dở rồi tải lại trang. Trang phải đang ở web. */
+export async function seedSave(page: Page, save: GameSave): Promise<void> {
+  await expect(page.locator('#app')).not.toBeEmpty(); // web đã tạo xong database
+  await page.evaluate(
+    (value) =>
+      new Promise<void>((done, fail) => {
+        const open = indexedDB.open('zochoi');
+        open.onerror = () => fail(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction('saves', 'readwrite');
+          tx.objectStore('saves').put(value);
+          tx.onerror = () => fail(tx.error);
+          tx.oncomplete = () => {
+            open.result.close();
+            done();
+          };
+        };
+      }),
+    save,
+  );
+  await page.reload();
+}
 
 export { expect } from '@playwright/test';

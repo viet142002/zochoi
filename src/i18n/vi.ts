@@ -12,6 +12,7 @@ export const vi = {
   playNew: 'Chơi ván mới',
   howToPlay: 'Hướng dẫn chơi',
   notPlayed: 'Chưa chơi',
+  difficulty: 'Độ khó',
   noRecords: 'Chưa có kỷ lục nào. Chơi một ván để bắt đầu.',
   noGames: 'Chưa có game nào.',
   back: 'Quay lại',
