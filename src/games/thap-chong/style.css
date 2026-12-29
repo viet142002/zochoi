@@ -1,0 +1,28 @@
+/* Cảnh 3D giữ nguyên màu ở cả hai giao diện nên viền focus và gợi ý dùng màu cố định. */
+.thap-chong-root {
+  position: absolute;
+  inset: 0;
+}
+
+.thap-chong-root:focus-visible {
+  outline: 3px solid #16203A;
+  outline-offset: -3px;
+  box-shadow: none;
+}
+
+.thap-chong-hint {
+  position: absolute;
+  bottom: calc(var(--safe-bottom) + 24px);
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 20px;
+  background: #16203A;
+  color: #FFFFFF;
+  font-size: 0.9rem;
+  text-align: center;
+  pointer-events: none;
+}

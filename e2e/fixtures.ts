@@ -50,4 +50,10 @@ export async function seed(page: Page, store: 'records' | 'saves', value: GameRe
 
 export const seedSave = (page: Page, save: GameSave): Promise<void> => seed(page, 'saves', save);
 
+/** Game 3D cần WebGL2; trình duyệt test không có thì bỏ qua. */
+export async function skipWithoutWebGL2(page: Page): Promise<void> {
+  const ok = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
+  base.skip(!ok, 'trình duyệt test không có WebGL2');
+}
+
 export { expect } from '@playwright/test';
