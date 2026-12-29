@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>%VITE_APP_NAME%</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="old-browser" hidden>
+      <p>Trình duyệt này quá cũ để chơi. Hãy cập nhật lên iOS 16.4 hoặc Chrome 111 trở lên.</p>
+      <p lang="en">This browser is too old to play. Please update to iOS 16.4 or Chrome 111 or later.</p>
+    </div>
+    <!-- Script thường, ES5: phải chạy được trên máy cũ. -->
+    <script>
+      (function () {
+        // Chrome 111
+        var ok = !!(window.CSS && CSS.supports && CSS.supports('color', 'color-mix(in srgb, red, blue)'));
+        // Safari 16.4
+        try { new RegExp('(?<=a)b'); } catch (e) { ok = false; }
+        if (!ok) {
+          window.__tooOld = true;
+          document.getElementById('old-browser').hidden = false;
+        }
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
