@@ -42,7 +42,7 @@ test('mất mạng ngay ở lần mở đầu, sau khi thấy Sẵn sàng offlin
   await page.goto('/');
   await ready(page);
   await context.setOffline(true); // không tải lại trang
-  const [id] = await gameIds(page);
+  const id = (await gameIds(page)).find((g) => g === 'mau');
   await page.locator(`a.card[href="#/${id}"]`).click();
   await button(page, 'Chơi').click();
   await button(page, 'Đã hiểu').click();

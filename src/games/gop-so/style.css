@@ -18,8 +18,9 @@
 .gop-so-board {
   --gop-so-bg: #A3B1CF;
   --gop-so-empty: #BBC6DE;
-  width: min(100cqw - 32px, 100cqh - 140px, 480px);
-  aspect-ratio: 1;
+  --gop-so-side: min(100cqw - 32px, 100cqh - 140px, 480px);
+  width: var(--gop-so-side);
+  height: var(--gop-so-side);
   flex: none;
   padding: 4px;
   border-radius: 16px;

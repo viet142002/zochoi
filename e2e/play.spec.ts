@@ -266,7 +266,7 @@ test('360 px: kỷ lục chuỗi thắng trên thanh đầu không chui dưới 
   // Bản test chưa có game tính chuỗi thắng: đổi game mẫu sang chuỗi thắng.
   const main = readdirSync('dist-test/assets').find((f) => /^index-.*\.js$/.test(f))!;
   const source = readFileSync(`dist-test/assets/${main}`, 'utf8');
-  const patched = source.replace(/metric:(["'`])score\1/, 'metric:$1streak$1');
+  const patched = source.replace(/(id:(["'`])mau\2.*?metric:)(["'`])score\3/s, '$1$3streak$3');
   expect(patched).not.toBe(source);
   site.override(`/assets/${main}`, patched);
   await page.setViewportSize({ width: 360, height: 740 });
