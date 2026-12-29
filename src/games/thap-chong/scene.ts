@@ -8,6 +8,7 @@ import type { GameContext, GameInstance } from '../../core/types';
 import type { Messages } from '../../i18n';
 import { createThreeStage } from '../_shared/three-stage';
 import { PARAMS } from './difficulty';
+import { SOUNDS } from './sounds';
 import {
   axisOf, BLOCK_HEIGHT, type Block, DROP_GUARD_MS, drop, KEEP_BLOCKS, newTower, offsetAt, parseSaved, speedAt,
   tapElapsed, type TowerState,
@@ -18,6 +19,10 @@ const INK = '#16203A';
 const MIN_DRAWN = 0.06; // phần còn lại quá mỏng vẫn phải nhìn thấy
 const OUTLINE = 0.06;
 const PEDESTAL = 20;
+const FRAME_S = 0.3;
+const FRAME_GROW = 0.4;
+const FALL_S = 0.6;
+const GRAVITY = 20;
 const EYE = new Vector3(1, 0.92, 1).normalize();
 const TAN_HALF_FOV = Math.tan((10 * Math.PI) / 180);
 
@@ -44,11 +49,16 @@ function buildStage(root: HTMLElement, ctx: GameContext, onError: (e: unknown) =
   const pedestal = new Mesh(box, new MeshLambertMaterial({ color: '#2B3A7A' }));
   pedestal.position.y = -PEDESTAL / 2;
   pedestal.scale.set(3, PEDESTAL, 3);
+  const piece = new Mesh(box, lambert());
+  // Khung báo “khớp”: bốn thanh trắng, một lệnh vẽ.
+  const frame = new InstancedMesh(box, new MeshBasicMaterial({ color: '#FFFFFF', transparent: true }), 4);
+  frame.frustumCulled = false;
+  piece.visible = frame.visible = false;
   const sun = new DirectionalLight('#FFFFFF', 1.5);
   sun.position.set(0.5, 1, 0.2); // ba mặt nhìn thấy có ba độ sáng
   stage.scene.background = new Color('#B9A7FF');
-  stage.scene.add(tower, moving, movingEdge, topEdge, pedestal, new HemisphereLight('#FFFFFF', '#8890B0', 1.8), sun);
-  return { stage, tower, moving, movingEdge, topEdge };
+  stage.scene.add(tower, moving, movingEdge, topEdge, piece, frame, pedestal, new HemisphereLight('#FFFFFF', '#8890B0', 1.8), sun);
+  return { stage, tower, moving, movingEdge, topEdge, piece, frame };
 }
 
 export function createTowerScene(el: HTMLElement, ctx: GameContext, t: Messages<typeof vi>): GameInstance {
@@ -82,7 +92,7 @@ export function createTowerScene(el: HTMLElement, ctx: GameContext, t: Messages<
     root.remove();
     throw error;
   }
-  const { stage, tower, moving, movingEdge, topEdge } = built;
+  const { stage, tower, moving, movingEdge, topEdge, piece, frame } = built;
   root.append(hint);
 
   const speed = () => speedAt(params.speed, state.floors);
@@ -132,9 +142,67 @@ export function createTowerScene(el: HTMLElement, ctx: GameContext, t: Messages<
     root.dataset.size = `${top.w.toFixed(2)},${top.d.toFixed(2)}`;
   }
 
+  // Hiệu ứng chạy bằng dt nên tự đứng khi tạm dừng. null: không chạy.
+  let frameAge: number | null = null;
+  let fallAge: number | null = null;
+  let falling: Mesh[] = [];
+  let fallFrom = 0;
+
+  const setEffect = (effect: 'perfect' | 'cut' | 'lose' | '') => {
+    if (import.meta.env.MODE === 'test') root.dataset.effect = effect;
+  };
+
+  /** Khung trắng ở mặt trên khối vừa đặt, nở ra `grow` đơn vị. */
+  function drawFrame(grow: number, opacity: number) {
+    const { x, z, w, d } = state.blocks.at(-1)!;
+    const y = (state.floors + 1) * BLOCK_HEIGHT;
+    const width = w + 2 * grow;
+    const depth = d + 2 * grow;
+    const bar = MIN_DRAWN;
+    const matrix = new Matrix4();
+    [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(([sx, sz], i) => {
+      matrix.compose(
+        new Vector3(x + (sx! * width) / 2, y, z + (sz! * depth) / 2),
+        new Quaternion(),
+        new Vector3(sx ? bar : width + bar, bar, sz ? bar : depth + bar),
+      );
+      frame.setMatrixAt(i, matrix);
+    });
+    frame.instanceMatrix.needsUpdate = true;
+    (frame.material as MeshBasicMaterial).opacity = opacity;
+    frame.visible = true;
+  }
+
+  function fall(meshes: Mesh[]) {
+    falling = meshes;
+    fallFrom = meshes[0]!.position.y;
+    fallAge = 0;
+  }
+
+  function animate(dt: number) {
+    if (frameAge !== null) {
+      frameAge += dt;
+      const k = frameAge / FRAME_S;
+      if (k >= 1) {
+        frame.visible = false;
+        frameAge = null;
+      } else if (!ctx.reducedMotion) drawFrame(FRAME_GROW * k, 1 - k);
+    }
+    if (fallAge !== null) {
+      fallAge += dt;
+      for (const mesh of falling) mesh.position.y = fallFrom - (GRAVITY / 2) * fallAge * fallAge;
+      if (fallAge >= FALL_S) {
+        for (const mesh of falling) mesh.visible = false;
+        fallAge = null;
+      }
+    }
+    if (frameAge === null && fallAge === null) setEffect('');
+  }
+
   const loop = createLoop((dt) => {
-    if (over) loop.stop();
-    else moveBlock();
+    animate(dt);
+    if (!over) moveBlock();
+    else if (frameAge === null && fallAge === null) loop.stop();
     aimCamera(dt);
     stage.render(dt); // cuối cùng: mất context thì game bị hủy ngay trong lời gọi này
   });
@@ -147,15 +215,41 @@ export function createTowerScene(el: HTMLElement, ctx: GameContext, t: Messages<
     const result = drop(state, offsetAt(elapsed, speed()), params.tolerance);
     if (result.kind === 'miss') {
       over = true;
+      // Cả khối rơi từ đúng chỗ nó đứng lúc chạm.
+      const axis = axisOf(state.floors);
+      moving.position[axis] = movingEdge.position[axis] = result.piece![axis];
+      ctx.announce(t.floorsSpoken(state.floors)); // trước onEnd: sau đó khung bỏ qua
       ctx.onEnd({ value: state.floors, outcome: 'ended' });
+      ctx.audio.play('lose');
+      ctx.vibrate(60);
+      if (ctx.reducedMotion) moving.visible = movingEdge.visible = false;
+      else {
+        fall([moving, movingEdge]);
+        setEffect('lose');
+      }
       return;
     }
+    const cutColor = colorOf(state.floors + 1);
     state = result.state;
     clock = createClock(total - elapsed); // khối kế tiếp xuất hiện từ đúng lúc chạm
     clock.start();
     buildTower();
     moveBlock();
     ctx.onScore(state.floors);
+    ctx.audio.play(result.kind === 'perfect' ? 'perfect' : 'place');
+    if (result.kind === 'perfect') {
+      ctx.vibrate(15);
+      drawFrame(0, 1);
+      frameAge = 0;
+      setEffect('perfect');
+    } else if (!ctx.reducedMotion) {
+      place(piece, result.piece!, state.floors);
+      (piece.material as MeshLambertMaterial).color.copy(cutColor);
+      piece.visible = true;
+      fall([piece]); // mảnh mới thay mảnh cũ
+      setEffect('cut');
+    }
+    if (state.floors % 5 === 0) ctx.announce(t.floorsSpoken(state.floors));
   }
 
   const onPointer = (e: PointerEvent) => {
@@ -182,6 +276,8 @@ export function createTowerScene(el: HTMLElement, ctx: GameContext, t: Messages<
   try {
     buildTower();
     moveBlock();
+    setEffect('');
+    void ctx.audio.load(SOUNDS);
     aimCamera(0);
     stage.render(0); // có hình trong lúc đếm ngược
     // Tạo sau observer của stage nên camera.aspect đã là số mới.

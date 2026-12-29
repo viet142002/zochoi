@@ -137,3 +137,58 @@ test.describe('360×640', () => {
     await expect(hint).toBeHidden();
   });
 });
+
+const effect = (page: Page) => root(page).getAttribute('data-effect');
+/** Ghi lại mọi giá trị data-effect, kể cả giá trị chỉ tồn tại vài trăm ms. */
+const watchEffects = (page: Page) => page.evaluate(() => {
+  const el = document.querySelector<HTMLElement>('.thap-chong-root')!;
+  const seen: string[] = ((window as unknown as { effects: string[] }).effects = []);
+  new MutationObserver(() => seen.push(el.dataset.effect!)).observe(el, { attributeFilter: ['data-effect'] });
+});
+const effects = (page: Page) => page.evaluate(() => (window as unknown as { effects: string[] }).effects);
+
+test('khớp, cắt và trượt cho ba hiệu ứng khác nhau, rồi tự hết sau 1 giây', async ({ page }) => {
+  await start(page);
+  await watchEffects(page);
+  await perfect(page);
+  await expect.poll(() => effect(page), { timeout: 1000 }).toBe('');
+  await dropAt(page, -1.1, -0.9);
+  await expect.poll(() => effect(page), { timeout: 1000 }).toBe('');
+  await miss(page);
+  await expect.poll(() => effect(page), { timeout: 1000 }).toBe('');
+  expect((await effects(page)).filter(Boolean).filter((e, i, all) => e !== all[i - 1])).toEqual(['perfect', 'cut', 'lose']);
+});
+
+test('giảm hiệu ứng: cắt khối không có mảnh rơi, chơi vẫn đúng', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await start(page);
+  await watchEffects(page);
+  await dropAt(page, -1.1, -0.9);
+  await floors(page, 1);
+  await perfect(page);
+  await floors(page, 2);
+  expect(await effects(page)).not.toContain('cut');
+  expect(await effects(page)).toContain('perfect');
+});
+
+test('đủ 5 tầng thì vùng aria-live đọc “5 tầng”', async ({ page }) => {
+  await start(page);
+  for (let i = 0; i < 5; i++) await perfect(page);
+  await expect(page.locator('[aria-live]')).toHaveText('5 tầng');
+});
+
+test('sau khi hết ván, vòng lặp dừng: không còn requestAnimationFrame nào được gọi sau 1 giây', async ({ page }) => {
+  await start(page);
+  await miss(page);
+  await page.waitForTimeout(1000);
+  const calls = await page.evaluate(() => new Promise<number>((done) => {
+    const original = window.requestAnimationFrame;
+    let n = 0;
+    window.requestAnimationFrame = (cb) => {
+      n++;
+      return original(cb);
+    };
+    setTimeout(() => done(n), 500);
+  }));
+  expect(calls).toBe(0);
+});
