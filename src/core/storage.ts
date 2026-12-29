@@ -242,7 +242,10 @@ export async function openStorage(
 
     async setSetting(key, value) {
       stored = { ...stored, [key]: value };
-      const written = write(['settings'], (tx) => put(tx, 'settings', value, key));
+      const written = write(['settings'], (tx) => {
+        put(tx, 'settings', value, key);
+        tx.commit(); // như putSave: trang có thể tải lại ngay
+      });
       notify();
       await written;
     },
@@ -251,6 +254,7 @@ export async function openStorage(
       meta = { ...meta, ...patch };
       const written = write(['meta'], (tx) => {
         for (const [key, value] of Object.entries(patch)) put(tx, 'meta', value, key);
+        tx.commit();
       });
       notify();
       await written;
