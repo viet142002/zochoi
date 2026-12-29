@@ -4,6 +4,14 @@ on:
   pull_request:
   workflow_call: # release.yml chạy lại đúng bộ kiểm tra này
 
+permissions:
+  contents: read
+
+# Lần chạy mới hủy lần cũ cùng nhánh: deploy-thu cũ không thể xong sau bản mới.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
