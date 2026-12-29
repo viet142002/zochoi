@@ -1,5 +1,5 @@
 import { expect, test as base, type Page } from '@playwright/test';
-import type { Difficulty, GameSave } from '../src/core/types';
+import type { Difficulty, GameRecord, GameSave } from '../src/core/types';
 import { startServer } from './static-server';
 
 export const test = base.extend<{ site: Awaited<ReturnType<typeof startServer>> }>({
@@ -25,17 +25,17 @@ export async function openGame(page: Page, id: string, o: { difficulty?: Difficu
   if (await gotIt.isVisible()) await gotIt.click();
 }
 
-/** Ghi sẵn một ván dở rồi tải lại trang. Trang phải đang ở web. */
-export async function seedSave(page: Page, save: GameSave): Promise<void> {
+/** Ghi thẳng một mục vào IndexedDB rồi tải lại trang. Trang phải đang ở web. */
+export async function seed(page: Page, store: 'records' | 'saves', value: GameRecord | GameSave): Promise<void> {
   await expect(page.locator('#app')).not.toBeEmpty(); // web đã tạo xong database
   await page.evaluate(
-    (value) =>
+    ([store, value]) =>
       new Promise<void>((done, fail) => {
         const open = indexedDB.open('zochoi');
         open.onerror = () => fail(open.error);
         open.onsuccess = () => {
-          const tx = open.result.transaction('saves', 'readwrite');
-          tx.objectStore('saves').put(value);
+          const tx = open.result.transaction(store, 'readwrite');
+          tx.objectStore(store).put(value);
           tx.onerror = () => fail(tx.error);
           tx.oncomplete = () => {
             open.result.close();
@@ -43,9 +43,11 @@ export async function seedSave(page: Page, save: GameSave): Promise<void> {
           };
         };
       }),
-    save,
+    [store, value] as const,
   );
   await page.reload();
 }
+
+export const seedSave = (page: Page, save: GameSave): Promise<void> => seed(page, 'saves', save);
 
 export { expect } from '@playwright/test';

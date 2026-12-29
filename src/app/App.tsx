@@ -2,12 +2,13 @@ import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import type { createAudio } from '../core/audio';
 import type { Storage } from '../core/storage';
 import { findGame } from '../games';
-import { strings } from '../i18n';
 import { GameSetup } from './GameSetup';
 import { Home, Nav } from './Home';
 import { PlayScreen } from './PlayScreen';
-import { toHash, useRoute, type Route } from './router';
+import { RecordsScreen } from './RecordsScreen';
+import { toHash, useRoute } from './router';
 import { ServicesContext, useText, type Services } from './services';
+import { SettingsScreen } from './SettingsScreen';
 
 export function App({ storage, audio }: { storage: Storage; audio: ReturnType<typeof createAudio> }) {
   const live = useRef<HTMLDivElement>(null);
@@ -31,21 +32,18 @@ function Screen() {
   if (route.name === 'home') return <Home />;
   if (route.name === 'setup') return <GameSetup key={route.gameId} def={findGame(route.gameId)!} />;
   if (route.name === 'play') return <PlayScreen key={route.gameId} def={findGame(route.gameId)!} />;
-  return <Placeholder route={route} />;
+  if (route.name === 'records') return <RecordsScreen />;
+  if (route.name === 'settings') return <SettingsScreen />;
+  return <Placeholder />;
 }
 
-/** Kỷ lục, Cài đặt (Task 10) và Cài web (Task 12) chưa vẽ. */
-function Placeholder({ route }: { route: Exclude<Route, { name: 'home' | 'setup' | 'play' }> }) {
-  const { locale } = useText();
-  const t = strings(locale);
-  const title =
-    route.name === 'records' ? t.navRecords
-    : route.name === 'install' ? t.installTitle
-    : t.navSettings;
+/** Cài web (Task 12) chưa vẽ. */
+function Placeholder() {
+  const { t } = useText();
   return (
     <main class="page">
-      <Nav current={route.name} />
-      <h1>{title}</h1>
+      <Nav current="install" />
+      <h1>{t.installTitle}</h1>
     </main>
   );
 }
