@@ -221,52 +221,27 @@ test('ghi lỗi trong lúc refresh thì giữ bộ nhớ, không nạp bản cũ
   expect(s.save('mau')).toEqual(save());
 });
 
-const lostOnce = () =>
-  vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementationOnce(() => {
-    throw new DOMException('closed', 'InvalidStateError');
-  });
-
-test('mất kết nối một lần thì mở lại và ván vẫn xuống đĩa', async () => {
-  const name = fresh();
-  const s = await open(name);
-  lostOnce();
-  await end(s, 50);
-  await end(s, 20);
-  expect(s.available).toBe(true);
-  expect((await open(name)).record('mau', 'easy')).toMatchObject({ plays: 2, best: 50 });
-});
-
-test('refresh gặp kết nối đã mất thì mở lại rồi đọc', async () => {
-  const name = fresh();
-  const a = await open(name);
-  const b = await open(name);
-  await end(b, 50);
-  lostOnce();
-  await a.refresh();
-  expect(a.available).toBe(true);
-  expect(a.record('mau', 'easy').best).toBe(50);
-});
-
-test('kết nối đứt giữa lúc đang ghi: mở lại và ghi đúng một lần', async () => {
-  const name = fresh();
-  const s = await open(name);
-  vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(function (this: IDBObjectStore) {
-    this.transaction.db.close();
-    this.transaction.abort();
-    throw new DOMException('gone', 'UnknownError');
-  });
-  await end(s, 50);
-  expect(s.available).toBe(true);
-  expect((await open(name)).record('mau', 'easy')).toMatchObject({ plays: 1, best: 50 });
-});
-
-test('mở lại không được thì chuyển sang bộ nhớ', async () => {
+test.each<[string, (s: Storage) => Promise<unknown>]>([
+  ['endGame', (s) => end(s, 50)],
+  ['abandonSave', (s) => s.abandonSave(mau, 'user')],
+])('refresh ngay trước %s không làm ván đã xong sống lại', async (_name, finish) => {
   const s = await open();
-  lostOnce();
-  vi.spyOn(indexedDB, 'open').mockImplementation(() => {
-    throw new Error('no');
-  });
-  await end(s, 50);
-  expect(s.available).toBe(false);
-  expect(s.record('mau', 'easy').plays).toBe(1);
+  await s.putSave(save());
+  await Promise.all([s.refresh(), finish(s)]);
+  expect(s.save('mau')).toBeUndefined();
+  await s.abandonSave(mau, 'user');
+  expect(s.records().reduce((sum, r) => sum + r.plays, 0)).toBe(1);
+});
+
+test.each<[string, (s: Storage) => Promise<unknown>]>([
+  ['endGame', (s) => end(s, 50)],
+  ['abandonSave', (s) => s.abandonSave(mau, 'user')],
+])('ván lưu trong lúc %s đang chờ thì được giữ', async (_name, finish) => {
+  const name = fresh();
+  const s = await open(name);
+  await s.putSave(save());
+  const newer = save({ value: 2 });
+  await Promise.all([s.refresh(), finish(s), s.putSave(newer)]);
+  expect(s.save('mau')).toEqual(newer);
+  expect((await open(name)).save('mau')).toEqual(newer);
 });

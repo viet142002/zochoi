@@ -60,6 +60,8 @@ export async function openStorage(
   const records = new Map<string, GameRecord>();
   const saves = new Map<string, GameSave>();
   const listeners = new Set<() => void>();
+  const saveWrites = new Map<string, number>(); // số lần instance này ghi ván dở, theo game
+  const touchSave = (gameId: string) => saveWrites.set(gameId, (saveWrites.get(gameId) ?? 0) + 1);
   let stored: Partial<Settings> = {};
   let meta: Meta = { helpSeen: {}, lastDifficulty: {}, gameData: {}, lastBackupAt: null, installHintDismissed: false };
   let db: IDBPDatabase | undefined;
@@ -86,92 +88,49 @@ export async function openStorage(
     meta = { ...meta, ...data.meta };
   };
 
-  const connect = () =>
-    openDB(o.name ?? 'zochoi', 1, {
-      upgrade(d, _old, _new, tx) {
-        d.createObjectStore('records', { keyPath: ['gameId', 'difficulty'] });
-        d.createObjectStore('saves', { keyPath: 'gameId' });
-        d.createObjectStore('settings');
-        d.createObjectStore('meta');
-        void tx.objectStore('meta').put(1, 'schemaVersion');
-      },
-      blocking(_current, _blocked, event) {
-        (event.target as IDBDatabase).close();
-        fail();
-        o.onVersionChange?.();
-      },
-    });
-
-  /** Mở trong hạn timeoutMs. Mở xong muộn thì đóng lại để không chặn lần nâng database sau. */
-  async function openInTime(load: (opened: IDBPDatabase) => Promise<void> = async () => {}): Promise<IDBPDatabase> {
-    let timedOut = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const opening = (async () => {
-      const opened = await connect();
-      if (!timedOut) await load(opened);
-      if (timedOut) opened.close();
-      return opened;
-    })();
-    try {
-      return await Promise.race([
-        opening,
-        new Promise<never>((_, reject) => {
-          timer = setTimeout(() => {
-            timedOut = true;
-            reject(new Error('timeout'));
-          }, o.timeoutMs ?? 3000);
-        }),
-      ]);
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
+  let timedOut = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    let data: Awaited<ReturnType<typeof readAll>> | undefined;
-    db = await openInTime(async (opened) => {
-      data = await readAll(opened);
-    });
-    fill(data!);
+    const opening = (async () => {
+      const opened = await openDB(o.name ?? 'zochoi', 1, {
+        upgrade(d, _old, _new, tx) {
+          d.createObjectStore('records', { keyPath: ['gameId', 'difficulty'] });
+          d.createObjectStore('saves', { keyPath: 'gameId' });
+          d.createObjectStore('settings');
+          d.createObjectStore('meta');
+          void tx.objectStore('meta').put(1, 'schemaVersion');
+        },
+        blocking(_current, _blocked, event) {
+          (event.target as IDBDatabase).close();
+          fail();
+          o.onVersionChange?.();
+        },
+        terminated: fail,
+      });
+      // Mở xong muộn: đóng lại để không chặn lần nâng database sau.
+      const data = timedOut ? undefined : await readAll(opened);
+      if (!data || timedOut) opened.close();
+      else {
+        fill(data);
+        db = opened;
+      }
+    })();
+    await Promise.race([
+      opening,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          timedOut = true;
+          reject(new Error('timeout'));
+        }, o.timeoutMs ?? 3000);
+      }),
+    ]);
   } catch {
     available = false;
   }
-
-  // iOS có thể đóng kết nối bất cứ lúc nào. Khi đó transaction() ném InvalidStateError.
-  const isLost = (target: IDBPDatabase, error: unknown) => {
-    if ((error as Error | undefined)?.name === 'InvalidStateError') return true;
-    try {
-      target.transaction('meta'); // rỗng, tự commit
-      return false;
-    } catch {
-      return true;
-    }
-  };
-  let reopening: Promise<void> | undefined;
-  /** Mở lại kết nối đã mất; các thao tác cùng gặp lỗi dùng chung một lần mở, giữ nguyên thứ tự. */
-  const reopen = (dead: IDBPDatabase) => {
-    if (db !== dead) return Promise.resolve();
-    return (reopening ??= openInTime()
-      .then((opened) => void (db = opened))
-      .finally(() => (reopening = undefined)));
-  };
-  /** true: đã mở lại, người gọi chạy lại thao tác một lần. */
-  const recover = async (target: IDBPDatabase, error: unknown) => {
-    if (!available || !isLost(target, error)) return false;
-    try {
-      await reopen(target);
-      return available;
-    } catch {
-      return false;
-    }
-  };
+  clearTimeout(timer);
 
   /** Chạy trong một transaction ghi. undefined: không ghi được, người gọi dùng bộ nhớ. */
-  async function write<T>(
-    stores: string[],
-    run: (tx: Tx) => T | Promise<T>,
-    retry = true,
-  ): Promise<{ value: T } | undefined> {
+  async function write<T>(stores: string[], run: (tx: Tx) => T | Promise<T>): Promise<{ value: T } | undefined> {
     const target = live();
     if (!target) return undefined;
     let tx: Tx | undefined;
@@ -181,13 +140,12 @@ export async function openStorage(
       const value = await run(tx);
       await tx.done;
       return { value };
-    } catch (error) {
+    } catch {
       try {
         tx?.abort();
       } catch {
         // transaction đã kết thúc
       }
-      if (retry && (await recover(target, error))) return write(stores, run, false);
       fail();
       return undefined;
     }
@@ -226,6 +184,7 @@ export async function openStorage(
     },
 
     async putSave(save) {
+      touchSave(save.gameId);
       saves.set(save.gameId, save);
       // Không await gì trước lệnh put: phải kịp ghi khi trang bị ẩn.
       const written = write(['saves'], (tx) => put(tx, 'saves', save));
@@ -234,7 +193,7 @@ export async function openStorage(
     },
 
     async endGame(def, difficulty, result) {
-      const before = saves.get(def.id);
+      const writes = saveWrites.get(def.id);
       const now = Date.now();
       const written = await write(['records', 'saves'], async (tx) => {
         const current: GameRecord | undefined = await tx.objectStore('records').get([def.id, difficulty]);
@@ -246,13 +205,14 @@ export async function openStorage(
       const summary = written?.value ?? applyEnd(storage.record(def.id, difficulty), def, result, now);
       records.set(recordKey(def.id, difficulty), summary.record);
       // Ván mới lưu trong lúc chờ thì giữ lại.
-      if (saves.get(def.id) === before) saves.delete(def.id);
+      if (saveWrites.get(def.id) === writes) saves.delete(def.id);
       notify();
       return summary;
     },
 
     async abandonSave(def, reason) {
       const before = saves.get(def.id);
+      const writes = saveWrites.get(def.id);
       const now = Date.now();
       const settle = (save: GameSave, current: GameRecord | undefined) => {
         // Ván hỏng không phải lỗi của người chơi nên không tính thua.
@@ -273,7 +233,7 @@ export async function openStorage(
       });
       const next = written ? written.value : before && settle(before, records.get(recordKey(def.id, before.difficulty)));
       if (next) records.set(recordKey(next.gameId, next.difficulty), next);
-      if (saves.get(def.id) === before) saves.delete(def.id);
+      if (saveWrites.get(def.id) === writes) saves.delete(def.id);
       notify();
     },
 
@@ -300,6 +260,7 @@ export async function openStorage(
     },
 
     async merge(next) {
+      for (const s of next.saves) touchSave(s.gameId);
       await write(STORES, (tx) => {
         for (const r of next.records) put(tx, 'records', r);
         for (const s of next.saves) put(tx, 'saves', s);
@@ -312,7 +273,6 @@ export async function openStorage(
     },
 
     async refresh() {
-      let retry = true;
       for (;;) {
         const target = live();
         if (!target) return;
@@ -324,9 +284,8 @@ export async function openStorage(
           fill(data);
           notify();
           return;
-        } catch (error) {
-          if (!retry || !(await recover(target, error))) return fail();
-          retry = false;
+        } catch {
+          return fail();
         }
       }
     },
