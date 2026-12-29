@@ -4,7 +4,8 @@ import type { OfflineService } from '../core/offline';
 import type { Storage } from '../core/storage';
 import { findGame } from '../games';
 import { GameSetup } from './GameSetup';
-import { Home, Nav } from './Home';
+import { Home } from './Home';
+import { InstallScreen } from './InstallScreen';
 import { PlayScreen } from './PlayScreen';
 import { RecordsScreen } from './RecordsScreen';
 import { toHash, useRoute } from './router';
@@ -37,16 +38,5 @@ function Screen() {
   if (route.name === 'play') return <PlayScreen key={route.gameId} def={findGame(route.gameId)!} />;
   if (route.name === 'records') return <RecordsScreen />;
   if (route.name === 'settings') return <SettingsScreen />;
-  return <Placeholder />;
-}
-
-/** Cài web (Task 12) chưa vẽ. */
-function Placeholder() {
-  const { t } = useText();
-  return (
-    <main class="page">
-      <Nav current="install" />
-      <h1>{t.installTitle}</h1>
-    </main>
-  );
+  return <InstallScreen />;
 }

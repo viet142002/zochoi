@@ -1,7 +1,9 @@
+import { currentPlatform } from '../core/platform';
 import type { EndSummary } from '../core/records';
 import type { Difficulty, GameDefinition } from '../core/types';
 import { formatValue } from '../i18n';
 import { DifficultyBadge } from '../ui/DifficultyBadge';
+import { InstallHint } from './InstallHint';
 import { UpdatePrompt } from './OfflineStatus';
 import { Sheet } from './PauseMenu';
 import { useStorage, useText } from './services';
@@ -14,6 +16,7 @@ export function ResultSheet(p: {
   const { t, locale } = useText();
   const { outcome, value, isNewBest, previousBest, record } = p.summary;
   const format = (n: number) => formatValue(p.def.metric, n, locale, 'unit');
+  const { standalone, inApp } = currentPlatform();
   return (
     <Sheet class="result" describedBy="result-body">
       <h2 id="sheet-title">{t[outcome]}</h2>
@@ -30,6 +33,9 @@ export function ResultSheet(p: {
       <button type="button" class="btn btn-primary" onClick={p.onAgain}>{t.playAgain}</button>
       <button type="button" class="btn btn-secondary" onClick={p.onChangeLevel}>{t.changeLevel}</button>
       <button type="button" class="btn btn-secondary" onClick={p.onHome}>{t.home}</button>
+      {!standalone && !inApp && !storage.meta.installHintDismissed && (
+        <InstallHint onSkip={() => void storage.setMeta({ installHintDismissed: true })} />
+      )}
       <UpdatePrompt />
     </Sheet>
   );

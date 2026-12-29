@@ -582,3 +582,29 @@
     margin: 0;
   }
 }
+
+.install-hint {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.install-hint h2 {
+  font-size: 1rem;
+}
+
+.skip {
+  background: none;
+  color: var(--muted);
+}
+
+.steps {
+  display: grid;
+  gap: 16px;
+  padding-left: 24px;
+}
+
+.steps p {
+  margin: 0 0 8px;
+}

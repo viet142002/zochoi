@@ -3,6 +3,7 @@ import { App } from './app/App';
 import { isPlaying, onPlayingChange } from './app/services';
 import { createAudio } from './core/audio';
 import { startOffline, whenIdle } from './core/offline';
+import { currentPlatform, requestPersist } from './core/platform';
 import { openStorage } from './core/storage';
 import { applyTheme } from './core/theme';
 import './styles/fonts.css';
@@ -24,6 +25,7 @@ async function start(): Promise<void> {
   const offline = import.meta.env.PROD ? startOffline({ ...playing, reload }) : undefined;
   const storage = await openStorage({ onVersionChange: () => whenIdle(playing, reload) });
   applyTheme(storage.settings.theme);
+  requestPersist(currentPlatform(), 'start');
   const audio = createAudio(() => storage.settings.sound);
   // Trên màn cảm ứng, iOS và Chrome chỉ coi pointerup, không coi pointerdown, là thao tác được phép bật tiếng.
   for (const type of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(type, () => audio.unlock(), true);

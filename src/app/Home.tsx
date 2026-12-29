@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { currentPlatform } from '../core/platform';
 import type { Difficulty, GameDefinition, GameSave, Locale } from '../core/types';
 import { GAMES, findGame } from '../games';
 import { formatValue } from '../i18n';
@@ -7,6 +8,7 @@ import { Icon } from '../ui/Icon';
 import { OfflineStatus, UpdatePrompt } from './OfflineStatus';
 import type { Route } from './router';
 import { useStorage, useText } from './services';
+import { ImportButton } from './SettingsScreen';
 
 export function Nav({ current }: { current: Route['name'] }) {
   const { t } = useText();
@@ -41,6 +43,9 @@ export function Home() {
   const [filter, setFilter] = useState<'all' | GameDefinition['kind']>('all');
   const save = storage.saves().find((s) => findGame(s.gameId));
   const games = GAMES.filter((g) => filter === 'all' || g.kind === filter);
+  const { standalone, ios, inApp } = currentPlatform();
+  // Web vừa cài trên iPhone không thấy dữ liệu đã có trong Safari.
+  const offerImport = standalone && ios && !storage.records().length && !storage.saves().length;
   return (
     <main class="page home">
       <header class="top">
@@ -57,6 +62,8 @@ export function Home() {
       </header>
       <UpdatePrompt />
       {!storage.available && <p class="warning" role="status">{t.storageOff}</p>}
+      {inApp && <p class="warning">{t.inAppBrowser}</p>}
+      {offerImport && <ImportButton label={t.importFromSafari} />}
       <div class={save ? 'home-body has-save' : 'home-body'}>
         {save && <ResumeCard save={save} />}
         <div>

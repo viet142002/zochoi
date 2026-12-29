@@ -1,6 +1,7 @@
 import { useContext, useLayoutEffect, useReducer, useRef, useState } from 'preact/hooks';
 import { vibrate } from '../core/audio';
 import { createHost, type GameHost } from '../core/host';
+import { currentPlatform, requestPersist } from '../core/platform';
 import type { Difficulty, GameDefinition, Metric } from '../core/types';
 import { formatValue } from '../i18n';
 import { Icon } from '../ui/Icon';
@@ -96,6 +97,7 @@ export function PlayScreen({ def }: { def: GameDefinition }) {
       (el.querySelector<HTMLElement>('[data-autofocus]') ?? el).focus();
     }
     if (phase !== 'ended') return;
+    if (state!.summary!.isNewBest) requestPersist(currentPlatform(), 'first-record');
     const timer = setTimeout(() => setShowResult(true), reducedMotion ? 0 : 800);
     return () => {
       clearTimeout(timer);

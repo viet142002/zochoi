@@ -1,12 +1,14 @@
 import { useRef, useState } from 'preact/hooks';
 import { canVibrate } from '../core/audio';
 import { createBackup, importBackup, MAX_IMPORT_BYTES, shareBackup, type ImportResult } from '../core/backup';
+import { currentPlatform } from '../core/platform';
 import { applyTheme } from '../core/theme';
 import type { Settings } from '../core/types';
 import { GAMES } from '../games';
 import { formatDate } from '../i18n';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Nav } from './Home';
+import { InstallHint } from './InstallHint';
 import { useStorage, useText } from './services';
 
 export function SettingsScreen() {
@@ -44,6 +46,7 @@ export function SettingsScreen() {
           />
         )}
       </section>
+      {!currentPlatform().standalone && <InstallHint />}
       <h2>{t.dataTitle}</h2>
       <section class="panel">
         <ExportButton note={t.exportNote} />
@@ -113,7 +116,7 @@ function Choice<K extends 'theme' | 'locale' | 'quality3d'>(p: { setting: K; lab
   );
 }
 
-function ExportButton({ note }: { note?: string }) {
+export function ExportButton({ note }: { note?: string }) {
   const storage = useStorage();
   const { t } = useText();
   const [busy, setBusy] = useState(false);
