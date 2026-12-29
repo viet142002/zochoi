@@ -6,6 +6,7 @@ import { formatNumber } from '../../i18n';
 import { CONFIG } from './difficulty';
 import { en } from './en';
 import { hasMoves, move, newGame, parseState, undo } from './logic';
+import { SOUNDS } from './sounds';
 import { advanceTiles, tilesFrom } from './tiles';
 import { GameView } from './view';
 import { vi } from './vi';
@@ -55,8 +56,13 @@ export const gameModule: GameModule = {
           ...(goalNow ? [t.goal] : []),
         ].join(' '));
       }
-      if (goalNow) ctx.vibrate(40);
-      else if (merged.length) ctx.vibrate(10);
+      if (goalNow) {
+        ctx.audio.play('goal');
+        ctx.vibrate(40);
+      } else if (merged.length) {
+        ctx.audio.play('merge');
+        ctx.vibrate(10);
+      }
     }
 
     function back() {
@@ -80,6 +86,7 @@ export const gameModule: GameModule = {
     };
 
     draw();
+    void ctx.audio.load(SOUNDS);
     el.addEventListener('keydown', onKey);
     const offSwipe = onSwipe(el, play);
 

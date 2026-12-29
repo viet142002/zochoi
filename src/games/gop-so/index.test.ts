@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { fakeContext } from '../../core/testing/fake-ctx';
 import type { GameContext, GameInstance } from '../../core/types';
 import { gameModule } from './index';
+import { SOUNDS } from './sounds';
 
 let el: HTMLElement;
 let ctx: GameContext;
@@ -180,4 +181,27 @@ test('sau destroy, phím và vuốt trên el không gọi ctx', () => {
   swipeLeft();
   expect(ctx.onSave).not.toHaveBeenCalled();
   expect(ctx.announce).not.toHaveBeenCalled();
+});
+
+describe('âm thanh', () => {
+  test('mount nạp SOUNDS; nước có gộp phát merge đúng một lần dù gộp nhiều cặp; nước không gộp thì im', async () => {
+    expect(ctx.audio.load).toHaveBeenCalledWith(SOUNDS);
+    await open({ savedState: state([2, 2, 4, 4, 0, 2]) });
+    press('ArrowLeft');
+    expect(ctx.audio.play).toHaveBeenCalledExactlyOnceWith('merge');
+    await open({ savedState: state([0, 2]) });
+    press('ArrowLeft');
+    expect(ctx.audio.play).not.toHaveBeenCalled();
+  });
+
+  test('đạt 2048 phát goal thay cho merge', async () => {
+    await open({ savedState: state([1024, 1024]) });
+    press('ArrowLeft');
+    expect(ctx.audio.play).toHaveBeenCalledExactlyOnceWith('goal');
+  });
+
+  test('mount không chờ audio.load', async () => {
+    await open({ audio: { load: () => new Promise<void>(() => {}), play: vi.fn() } });
+    expect(el.querySelector('[role=grid]')).not.toBeNull();
+  });
 });
