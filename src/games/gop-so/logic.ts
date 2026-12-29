@@ -1,4 +1,4 @@
-import type { Rng } from '../../core/rng';
+import { createRng, type Rng } from '../../core/rng';
 import type { SwipeDirection } from '../../core/swipe';
 import type { BoardConfig } from './difficulty';
 
@@ -77,4 +77,68 @@ export function hasMoves(cells: readonly number[], size: number): boolean {
     if (v === STONE) return false;
     return (i % size < size - 1 && cells[i + 1] === v) || cells[i + size] === v;
   });
+}
+
+export interface MoveResult {
+  state: GameState; gained: number; slides: Slide[]; merged: number[];
+  spawned: { index: number; value: 2 | 4 };
+  goalNow: boolean; // true đúng một lần mỗi ván
+}
+
+/** null: không ô nào dịch chuyển. */
+export function move(state: GameState, size: number, dir: SwipeDirection): MoveResult | null {
+  const { cells, gained, slides, merged, moved } = slide(state.cells, size, dir);
+  if (!moved) return null;
+  const rng = createRng(state.rng);
+  const spawned = spawn(cells, rng);
+  const goalNow = !state.reachedGoal && merged.some((i) => cells[i]! >= GOAL);
+  const history = [...state.history, { cells: state.cells, score: state.score, rng: state.rng }];
+  return {
+    state: {
+      cells, score: state.score + gained, rng: rng.state(),
+      undosLeft: state.undosLeft, reachedGoal: state.reachedGoal || goalNow,
+      history: history.slice(Math.max(0, history.length - state.undosLeft)), // slice(-0) giữ cả mảng
+    },
+    gained, slides, merged, spawned, goalNow,
+  };
+}
+
+/** null: không có gì để lùi. */
+export function undo(state: GameState): GameState | null {
+  const last = state.history.at(-1);
+  if (!last || state.undosLeft === 0) return null;
+  const undosLeft = state.undosLeft - 1;
+  const rest = state.history.slice(0, -1);
+  return { ...last, undosLeft, reachedGoal: state.reachedGoal, history: rest.slice(Math.max(0, rest.length - undosLeft)) };
+}
+
+const isCount = (n: unknown, max = Number.MAX_SAFE_INTEGER): n is number =>
+  Number.isInteger(n) && (n as number) >= 0 && (n as number) <= max;
+const isTile = (v: unknown) =>
+  v === 0 || v === STONE || (Number.isSafeInteger(v) && (v as number) >= 2 && Number.isInteger(Math.log2(v as number)));
+
+function check(ok: unknown): asserts ok {
+  if (!ok) throw new Error('gop-so: ván dở hỏng');
+}
+
+function parseSnapshot(raw: unknown, { size, stones }: BoardConfig): Snapshot {
+  const { cells, score, rng } = (raw ?? {}) as Partial<Snapshot>;
+  check(Array.isArray(cells) && cells.length === size * size && cells.every(isTile));
+  const at = cells.flatMap((v, i) => (v === STONE ? [i] : []));
+  const corners = [0, size - 1, size * (size - 1), size * size - 1];
+  check(at.length === stones && !at.some((i) => corners.includes(i)));
+  check(isCount(score) && isCount(rng, 2 ** 32 - 1));
+  return { cells: [...cells], score, rng };
+}
+
+/** Ván dở có thể đến từ file nhập: kiểm toàn bộ, sai thì ném Error. */
+export function parseState(raw: unknown, config: BoardConfig): GameState {
+  const now = parseSnapshot(raw, config);
+  const { undosLeft, reachedGoal, history } = raw as Partial<GameState>;
+  check(isCount(undosLeft, MAX_UNDOS) && typeof reachedGoal === 'boolean');
+  check(Array.isArray(history) && history.length <= undosLeft);
+  const past = history.map((h) => parseSnapshot(h, config));
+  check(past.every((p) => p.cells.every((v, i) => (v === STONE) === (now.cells[i] === STONE))));
+  check(hasMoves(now.cells, config.size));
+  return { ...now, undosLeft, reachedGoal, history: past };
 }
