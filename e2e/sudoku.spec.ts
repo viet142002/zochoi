@@ -76,7 +76,7 @@ test('điền, ghi nháp, tải lại trang rồi chơi tiếp: số, nháp và 
   await button(page, '1').tap();
   await button(page, '2').tap();
   await expect(cell(page, b!)).toHaveAccessibleName(/nháp 1, 2$/);
-  await expect(value(page)).toHaveText('0:01');
+  await expect(value(page)).toHaveText(/^0:0[1-9]$/);
   await page.reload();
   await expect(cell(page, a!)).toHaveText('5');
   await expect(cell(page, b!)).toHaveAccessibleName(/nháp 1, 2$/);

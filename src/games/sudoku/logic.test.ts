@@ -80,6 +80,8 @@ test.each([
   ['ván đã giải xong', { ...s0, values: Array.from(EASY_SOLUTION, Number) }],
   // Đề và số cùng bị sửa cho khớp nhau (hai số 5 ở hàng đầu): không thể thắng.
   ['đề không còn lời giải', { ...s0, puzzle: '5' + EASY.slice(1), values: s0.values.with(0, 5) }],
+  // Một lời giải nhưng bộ giải logic không giải hết: đề như vậy không có trong bộ, và dò nghiệm có thể rất lâu.
+  ['đề phải đoán', newState('800000000003600000070090200050007000000045700000100030001000068008500010090000400', 0)],
 ])('parseState từ chối %s', (_, raw) => expect(() => parseState(raw)).toThrow());
 
 test('chọn đề chưa chơi', () => expect(pickPuzzle([0, 1, 3], 4, createRng(1))).toBe(2));

@@ -90,6 +90,13 @@ test('hoàn tác đọc ô vừa được trả lại, không phải ô đang ch
   act(() => void cell(5).dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true })));
   expect(ctx.announce).toHaveBeenLastCalledWith('Hàng 1, cột 1, trống');
 });
+test('điền ô cuối mà còn số trùng: đọc cả lý do ván chưa kết thúc', async () => {
+  const { ctx, key, start } = await mountGame({ savedState: nearlyWon() });
+  start();
+  key('7', 0);
+  expect(ctx.announce).toHaveBeenLastCalledWith('Hàng 1, cột 1, số 7, bị trùng. Bàn đã đầy nhưng còn số trùng');
+  expect(ctx.onEnd).not.toHaveBeenCalled();
+});
 test('mount và resume không gọi onScore; sau đó gọi tối đa 4 lần mỗi giây, tính tiếp từ thời gian đã lưu', async () => {
   const { ctx, start } = await mountGame({ savedState: { ...newState(EASY, 0), elapsedMs: 60000 } });
   start();

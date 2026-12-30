@@ -1,6 +1,6 @@
 import type { Rng } from '../../core/rng';
 import { DIFFICULTIES, type Difficulty } from '../../core/types';
-import { PEERS, solutions } from './solver';
+import { grade, PEERS, solutions } from './solver';
 
 export type UndoStep = [cell: number, value: number, notes: number]; // giá trị trước khi đổi
 export interface SudokuState {
@@ -79,7 +79,8 @@ export function parseState(raw: unknown): SudokuState {
     return [cell, value, mask];
   });
   // Đề bị sửa cùng với số đề cho có thể vô nghiệm hoặc nhiều nghiệm.
-  if (solutions(puzzle, 2).length !== 1 || isSolved(values)) throw bad();
+  // grade() chạy trước: đề chế tạo có thể làm solutions() treo cả phút, còn đề của game luôn giải được bằng logic.
+  if (grade(puzzle) === 5 || solutions(puzzle, 2).length !== 1 || isSolved(values)) throw bad();
   return { puzzle, values: [...values], notes: [...notes], history: steps, elapsedMs, rng };
 }
 

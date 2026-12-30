@@ -26,9 +26,9 @@ export function cellLabel(t: SudokuStrings, state: SudokuState, cell: number, du
   return parts.join(', ');
 }
 
-export function SudokuView({ state, phase, t, locale, difficulty, onMove }: {
+export function SudokuView({ state, phase, t, locale, difficulty, onMove, announce }: {
   state: SudokuState; phase: 'paused' | 'running' | 'ended';
-  t: SudokuStrings; locale: Locale; difficulty: Difficulty; onMove(move: Move): void;
+  t: SudokuStrings; locale: Locale; difficulty: Difficulty; onMove(move: Move): void; announce(text: string): void;
 }): VNode {
   const running = phase === 'running';
   const first = Math.max(0, state.values.indexOf(0));
@@ -55,6 +55,8 @@ export function SudokuView({ state, phase, t, locale, difficulty, onMove }: {
   const enter = (digit: number, cell: number) => send({ type: noting.current ? 'note' : 'digit', cell, digit });
 
   function onKeyDown(e: KeyboardEvent) {
+    // Giữ Enter trên nút thì trình duyệt bắn click liên tục, số trong ô nhấp nháy.
+    if (e.key === 'Enter' && e.repeat && (e.target as Element).closest('.sudoku-pad')) e.preventDefault();
     if (!running || e.altKey) return;
     if (e.ctrlKey || e.metaKey) {
       if (e.shiftKey || e.key.toLowerCase() !== 'z') return;
@@ -67,7 +69,10 @@ export function SudokuView({ state, phase, t, locale, difficulty, onMove }: {
     if (!digit && !erase && !note) return;
     e.preventDefault();
     if (e.repeat) return;
-    if (note) return toggleNotes();
+    if (note) {
+      toggleNotes();
+      return announce(`${t.notes} ${noting.current ? t.notesOn : t.notesOff}`);
+    }
     // Lấy ô từ sự kiện: grid.active có thể còn là giá trị của lần vẽ trước.
     const from = (e.target as Element).closest('[data-cell]');
     const cell = from ? Number(from.getAttribute('data-cell')) : active;
@@ -89,6 +94,10 @@ export function SudokuView({ state, phase, t, locale, difficulty, onMove }: {
     <div
       class={phase === 'paused' ? 'sudoku-root sudoku-hidden' : 'sudoku-root'} onKeyDown={onKeyDown}
       onClickCapture={onClickCapture}
+      // Bấm ngoài các ô (nút, dòng trạng thái, khoảng trống) không kéo focus khỏi ô đang chọn.
+      onMouseDown={(e) => {
+        if (!(e.target as Element).closest('[data-cell]')) e.preventDefault();
+      }}
       onPointerDown={(e) => {
         second.current = !e.isPrimary;
         if (e.isPrimary) down.current = [e.clientX, e.clientY];
@@ -129,8 +138,7 @@ export function SudokuView({ state, phase, t, locale, difficulty, onMove }: {
           </div>
         ))}
       </div>
-      {/* Chạm nút không được kéo focus khỏi ô đang chọn. */}
-      <div class="sudoku-pad" role="group" aria-label={t.pad} onMouseDown={(e) => e.preventDefault()}>
+      <div class="sudoku-pad" role="group" aria-label={t.pad}>
         {DIGITS.slice(0, 5).map(digitButton)}
         <button type="button" class="btn btn-secondary" onClick={() => send({ type: 'erase', cell: active })}>{t.erase}</button>
         {DIGITS.slice(5).map(digitButton)}

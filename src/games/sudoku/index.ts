@@ -3,7 +3,7 @@ import { createClock } from '../../core/clock';
 import { createRng } from '../../core/rng';
 import type { GameModule } from '../../core/types';
 import { en } from './en';
-import { applyMove, isSolved, markPlayed, newState, parseState, pickPuzzle, playedOf, type Move } from './logic';
+import { applyMove, emptyCount, isSolved, markPlayed, newState, parseState, pickPuzzle, playedOf, type Move } from './logic';
 import puzzles from './puzzles.json';
 import { vi } from './vi';
 import { cellLabel, SudokuView } from './view';
@@ -50,7 +50,9 @@ export const gameModule: GameModule = {
       }
       draw();
       ctx.vibrate(10);
-      ctx.announce(cellLabel(t, current, cell));
+      const label = cellLabel(t, current, cell);
+      // Đầy mà chưa thắng là còn số trùng: nói luôn, để không tưởng game bị treo.
+      ctx.announce(!won && !emptyCount(current.values) ? `${label}. ${t.fullWithDuplicates}` : label);
       if (!won) return ctx.onSave();
       ctx.onScore(elapsed());
       ctx.onEnd({ value: elapsed(), outcome: 'won' });
@@ -58,7 +60,7 @@ export const gameModule: GameModule = {
 
     function draw() {
       render(
-        h(SudokuView, { state: current, phase, t, locale: ctx.locale, difficulty: ctx.difficulty, onMove }),
+        h(SudokuView, { state: current, phase, t, locale: ctx.locale, difficulty: ctx.difficulty, onMove, announce: ctx.announce }),
         el,
       );
     }

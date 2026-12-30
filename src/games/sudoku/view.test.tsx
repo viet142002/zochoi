@@ -12,14 +12,17 @@ const s0 = newState(EASY, 0);
 
 let el: HTMLElement;
 let moves: Move[];
+let said: string[];
 
 function show(state: SudokuState = s0, phase: 'paused' | 'running' | 'ended' = 'running') {
   if (!el) {
     el = document.body.appendChild(document.createElement('div'));
     moves = [];
+    said = [];
   }
   act(() => render(
-    <SudokuView state={state} phase={phase} t={vi} locale="vi" difficulty="easy" onMove={(m) => moves.push(m)} />,
+    <SudokuView state={state} phase={phase} t={vi} locale="vi" difficulty="easy" onMove={(m) => moves.push(m)}
+      announce={(s) => said.push(s)} />,
     el,
   ));
 }
@@ -100,6 +103,31 @@ test('phím n và N bật tắt Nháp, kể cả khi bộ gõ đổi key', () =>
   expect(pressed()).toBe('false');
   key('Process', cell(0), { code: 'KeyN' });
   expect(pressed()).toBe('true');
+});
+test('bật tắt Nháp bằng phím thì đọc trạng thái; bằng nút thì không (đã có aria-pressed)', () => {
+  show();
+  key('n', cell(0));
+  key('n', cell(0));
+  click(button('Nháp'));
+  expect(said).toEqual(['Nháp bật', 'Nháp tắt']);
+});
+test('giữ Enter trên nút của bàn phím số chỉ bấm một lần', () => {
+  show();
+  expect(key('Enter', button('4')).defaultPrevented).toBe(false);
+  expect(key('Enter', button('4'), { repeat: true }).defaultPrevented).toBe(true);
+  expect(key('Enter', button('Hoàn tác'), { repeat: true }).defaultPrevented).toBe(true);
+});
+test('bấm vào dòng trạng thái hay khoảng trống không kéo focus khỏi ô; bấm ô thì vẫn focus được', () => {
+  show();
+  const prevented = (target: Element) => {
+    const e = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    target.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  expect(prevented(el.querySelector('.sudoku-status')!)).toBe(true);
+  expect(prevented(root())).toBe(true);
+  expect(prevented(cell(8))).toBe(false);
+  expect(prevented(cell(8).querySelector('.sudoku-text')!)).toBe(false);
 });
 test('phím số có repeat: true bị bỏ qua; Ctrl+1 bị bỏ qua và không bị preventDefault', () => {
   show();
