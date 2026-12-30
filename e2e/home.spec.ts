@@ -139,10 +139,15 @@ test('đi hết trang chủ bằng phím Tab và Enter', async ({ page, browserN
     page.getByRole('link', { name: 'Chơi', exact: true }),
     page.getByRole('link', { name: 'Kỷ lục' }),
     page.getByRole('link', { name: 'Cài đặt' }),
+    // Đủ 6 game thì trang chủ có hàng lọc.
+    page.getByRole('button', { name: 'Tất cả' }),
+    page.getByRole('button', { name: '2D' }),
+    page.getByRole('button', { name: '3D' }),
     page.locator('a.card[href="#/gop-so"]'), // game thật đứng trước game mẫu
     page.locator('a.card[href="#/do-min"]'),
     page.locator('a.card[href="#/thap-chong"]'),
     page.locator('a.card[href="#/co-caro"]'),
+    page.locator('a.card[href="#/sudoku"]'),
     card(page),
   ];
   await expect(card(page)).toBeVisible();
