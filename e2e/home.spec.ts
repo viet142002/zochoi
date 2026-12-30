@@ -142,6 +142,7 @@ test('đi hết trang chủ bằng phím Tab và Enter', async ({ page, browserN
     page.locator('a.card[href="#/gop-so"]'), // game thật đứng trước game mẫu
     page.locator('a.card[href="#/do-min"]'),
     page.locator('a.card[href="#/thap-chong"]'),
+    page.locator('a.card[href="#/co-caro"]'),
     card(page),
   ];
   await expect(card(page)).toBeVisible();
