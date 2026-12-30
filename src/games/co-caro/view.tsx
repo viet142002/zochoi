@@ -2,7 +2,7 @@ import type { VNode } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { Messages } from '../../i18n';
 import { useGridFocus } from '../_shared/useGridFocus';
-import { isMachineTurn, SIZE, VIEW, viewSize, winLine } from './logic';
+import { isMachineTurn, SIZE, VIEW, viewport, winLine } from './logic';
 import type { vi } from './vi';
 import './style.css';
 
@@ -26,10 +26,9 @@ const Stone = ({ x }: { x: boolean }) => (
 );
 
 export function CaroView({ moves, t, paused, finished, onPlace }: CaroViewProps): VNode {
-  const n = viewSize(moves);
-  const off = (SIZE - n) / 2;
+  const [off, n] = viewport(moves);
   const last = moves.at(-1);
-  const start = last ?? (SIZE * SIZE - 1) / 2;
+  const start = last ?? (SIZE / 2 - 1) * (SIZE + 1);
   const grid = useGridFocus({
     rows: n, cols: n, paused,
     initial: { row: Math.floor(start / SIZE) - off, col: (start % SIZE) - off },
@@ -42,17 +41,17 @@ export function CaroView({ moves, t, paused, finished, onPlace }: CaroViewProps)
 
   useLayoutEffect(() => {
     const view = scroller.current!;
-    const grown = shown.current === undefined ? 0 : (n - shown.current) / 2;
+    const grown = shown.current === undefined ? 0 : shown.current - off; // số hàng cột chèn trước
     if (shown.current === undefined) {
       view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2;
       view.scrollTop = (view.scrollHeight - view.clientHeight) / 2;
     } else if (grown > 0) {
-      // Hàng cột mới chèn ở mọi phía: giữ nguyên chỗ đang xem và ô đang chọn.
+      // Hàng cột mới chèn phía trên và trái: giữ nguyên chỗ đang xem và ô đang chọn.
       view.scrollLeft += (grown * view.clientWidth) / VIEW;
       view.scrollTop += (grown * view.clientHeight) / VIEW;
       grid.setActive(grid.active.row + grown, grid.active.col + grown);
     }
-    shown.current = n;
+    shown.current = off;
     view.querySelector(`[data-cell="${last}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [moves.length]);
 

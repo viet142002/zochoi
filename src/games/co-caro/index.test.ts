@@ -41,7 +41,7 @@ const worker = () => FakeWorker.instances.at(-1)!;
 const reply = (data: { cell: number; rng: number }) => run(() => worker().onmessage!({ data }));
 const moves = () => (game.getState() as { moves: number[] } | null)?.moves ?? [];
 /** Toạ độ trên khung 15×15 giữa bàn. */
-const at = (row: number, col: number) => (row + 5) * SIZE + col + 5;
+const at = (row: number, col: number) => (row + 17) * SIZE + col + 17;
 const old = (c: number) => at(Math.floor(c / 15), c % 15);
 const saved = (list: number[]) => ({ savedState: { moves: list, rng: 1 } });
 /** X có 4 quân ở hàng 8, tới lượt X. */

@@ -179,7 +179,7 @@ Bản gốc chưa nêu các luật dưới đây, nên toàn bộ phần này l�
 
 **Cờ Caro**
 
-- Bàn bắt đầu 15×15, quân tới sát mép thì mở thêm, tối đa 25×25; một chạm là đặt quân. Từ 5 quân liên tiếp trở lên là thắng, không xét chặn hai đầu.
+- Bàn bắt đầu 15×15, quân tới sát mép thì mở thêm, tối đa 50×50; một chạm là đặt quân. Từ 5 quân liên tiếp trở lên là thắng, không xét chặn hai đầu.
 - Người chơi cầm X và đi trước. Hết ô thì hòa.
 - Thắng thì chuỗi tăng 1, hòa thì giữ nguyên, thua thì về 0. Bỏ ván giữa chừng tính là thua ở mức của ván bị bỏ, và phải báo trước.
 - Chạm lần đầu để ngắm, chạm lại ô đó hoặc bấm nút “Đặt quân” để đi.

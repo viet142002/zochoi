@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { CELLS, migrateState, outcomeOf, parseState, playMove, rowCol, SIZE, viewSize, winLine, type CaroState } from './logic';
+import { CELLS, migrateState, outcomeOf, parseState, playMove, rowCol, SIZE, viewport, winLine, type CaroState } from './logic';
 
 const at = (row: number, col: number) => row * SIZE + col;
 /** Xen kẽ X, O. Khi không truyền o, O đi các ô cách nhau ở hàng cuối nên không tạo được hàng 5. */
@@ -23,7 +23,7 @@ test('bị chặn hai đầu vẫn thắng', () => {
 });
 test('4 quân chưa thắng', () => expect(outcomeOf(game([3, 4, 5, 6].map((c) => at(7, c))))).toBeNull());
 test('hàng không nối qua mép bàn', () => {
-  expect(outcomeOf(game([at(3, 22), at(3, 23), at(3, 24), at(4, 0), at(4, 1)]))).toBeNull();
+  expect(outcomeOf(game([at(3, 47), at(3, 48), at(3, 49), at(4, 0), at(4, 1)]))).toBeNull();
 });
 test('một nước tạo hai hàng thì trả đủ 9 ô', () => {
   const x = [at(7, 3), at(7, 4), at(7, 5), at(7, 6), at(3, 7), at(4, 7), at(5, 7), at(6, 7), at(7, 7)];
@@ -34,18 +34,18 @@ test('O đủ 5 quân là thua', () => {
   expect(outcomeOf(x.flatMap((c, i) => [c, o[i]!]))).toBe('lost');
 });
 test('đầy bàn không ai đủ 5 là hòa, và chỉ hòa ở nước cuối', () => {
-  const isX = (i: number) => ((i % SIZE) + 2 * Math.floor(i / SIZE)) % 4 < 2; // 313 ô X, 312 ô O, không có hàng 5
+  const isX = (i: number) => ((i % SIZE) + 2 * Math.floor(i / SIZE)) % 4 < 2; // 1250 ô X, 1250 ô O, không có hàng 5
   const cells = Array.from({ length: CELLS }, (_, i) => i);
   const x = cells.filter(isX), o = cells.filter((i) => !isX(i));
   const moves = x.flatMap((c, i) => (i < o.length ? [c, o[i]!] : [c]));
-  expect(moves).toHaveLength(625);
-  expect(outcomeOf(moves.slice(0, 624))).toBeNull();
+  expect(moves).toHaveLength(2500);
+  expect(outcomeOf(moves.slice(0, 2499))).toBeNull();
   expect(outcomeOf(moves)).toBe('draw');
 });
 test('playMove từ chối ô có quân và ô ngoài bàn, không sửa trạng thái cũ', () => {
   const s: CaroState = { moves: [112], rng: 1 };
   expect(playMove(s, 112)).toBeNull();
-  expect(playMove(s, 625)).toBeNull();
+  expect(playMove(s, 2500)).toBeNull();
   expect(playMove(s, 113)).toEqual({ moves: [112, 113], rng: 1 });
   expect(s.moves).toEqual([112]);
 });
@@ -56,19 +56,20 @@ test('parseState nhận ván hợp lệ sau khi đi qua JSON', () => {
 describe('ván hỏng', () => {
   test.each([
     ['null', null], ['không có moves', { rng: 1 }], ['rỗng', { moves: [], rng: 1 }], ['ô trùng', { moves: [1, 1], rng: 1 }],
-    ['ngoài bàn', { moves: [625], rng: 1 }], ['số lẻ', { moves: [1.5], rng: 1 }], ['rng âm', { moves: [1], rng: -1 }],
+    ['ngoài bàn', { moves: [2500], rng: 1 }], ['số lẻ', { moves: [1.5], rng: 1 }], ['rng âm', { moves: [1], rng: -1 }],
     ['rng là chữ', { moves: [1], rng: 'a' }],
     ['đã kết thúc', { moves: game([3, 4, 5, 6, 7].map((c) => at(7, c))), rng: 1 }],
     ['đi tiếp sau khi đã thắng', { moves: [...game([3, 4, 5, 6, 7].map((c) => at(7, c))), at(0, 0)], rng: 1 }],
   ])('parseState từ chối ván hỏng: %s', (_, raw) => expect(parseState(raw)).toBeNull());
 });
 
-const mid = (r: number, c: number) => at(12 + r, 12 + c);
-test('bàn thấy 15×15, quân tới sát mép thì mở thêm, tối đa 25', () => {
-  expect(viewSize([])).toBe(15);
-  expect(viewSize([mid(5, -5)])).toBe(15);
-  expect(viewSize([mid(0, 6)])).toBe(17);
-  expect(viewSize([mid(-12, 0)])).toBe(25);
+const mid = (r: number, c: number) => at(24 + r, 24 + c);
+test('bàn thấy 15×15, quân tới sát mép thì mở thêm, tối đa 50', () => {
+  expect(viewport([])).toEqual([17, 15]);
+  expect(viewport([mid(5, -5)])).toEqual([17, 15]);
+  expect(viewport([mid(0, 6)])).toEqual([16, 17]);
+  expect(viewport([mid(-24, 0)])).toEqual([0, 50]);
+  expect(viewport([mid(25, 25)])).toEqual([0, 50]);
   expect(rowCol(mid(0, 0), [])).toEqual([8, 8]);
   expect(rowCol(mid(0, 0), [mid(0, 6)])).toEqual([9, 9]);
 });

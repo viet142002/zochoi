@@ -3,8 +3,8 @@ import type { Page } from '@playwright/test';
 import { expect, openGame, test } from './fixtures';
 
 /** Thay Worker của trang: máy đi lần lượt các ô đã cho. */
-/** Số ô trong file này tính trên khung 15×15 giữa bàn 25×25. */
-const big = (i: number) => (Math.floor(i / 15) + 5) * 25 + (i % 15) + 5;
+/** Số ô trong file này tính trên khung 15×15 giữa bàn 50×50. */
+const big = (i: number) => (Math.floor(i / 15) + 17) * 50 + (i % 15) + 17;
 const scripted = (page: Page, cells: number[]) => page.addInitScript((list) => {
   window.Worker = class {
     onmessage: ((e: MessageEvent) => void) | null = null;

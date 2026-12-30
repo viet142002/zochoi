@@ -5,7 +5,7 @@ import { chooseMove, type EngineParams } from './engine';
 import { CELLS, outcomeOf, SIZE } from './logic';
 
 /** Toạ độ trên khung 15×15 giữa bàn. */
-const at = (row: number, col: number) => (row + 5) * SIZE + col + 5;
+const at = (row: number, col: number) => (row + 17) * SIZE + col + 17;
 const old = (c: number) => at(Math.floor(c / 15), c % 15);
 const easy = { ...PARAMS.easy, randomRate: 0 }; // bỏ phần ngẫu nhiên để kiểm phần tính
 const LEVELS = [['dễ', easy], ['trung bình', PARAMS.medium], ['khó', PARAMS.hard]] as const;

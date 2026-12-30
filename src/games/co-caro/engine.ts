@@ -3,7 +3,7 @@ import { CELLS, SIZE } from './logic';
 
 export interface EngineParams { depth: number; fourPlies: number; randomRate: number; timeMs: number }
 
-/** Mọi đoạn 5 ô liền nhau trên bàn (572 cửa sổ). */
+/** Mọi đoạn 5 ô liền nhau trên bàn (8832 cửa sổ). */
 const WINDOWS: number[][] = [];
 /** Mỗi ô thuộc những cửa sổ nào. */
 const WINDOWS_OF: number[][] = Array.from({ length: CELLS }, () => []);
@@ -35,6 +35,8 @@ export function chooseMove(moves: readonly number[], p: EngineParams, rng: Rng, 
   const board = new Uint8Array(CELLS);
   const near = new Uint8Array(CELLS);               // số quân trong bán kính 2
   const count = [new Uint8Array(WINDOWS.length), new Uint8Array(WINDOWS.length)] as const;
+  const live: number[] = [];                        // cửa sổ từng có quân: quét theo số quân, không theo cỡ bàn
+  const seen = new Uint8Array(WINDOWS.length);
   const fours = [0, 0];                             // số cửa sổ có 4 quân và 1 ô trống
   const score = [0, 0];
   let nodes = 0;
@@ -47,6 +49,7 @@ export function chooseMove(moves: readonly number[], p: EngineParams, rng: Rng, 
     for (const w of WINDOWS_OF[cell]!) {
       const before = own[w]!, after = before + d, k = other[w]!;
       own[w] = after;
+      if (!seen[w]) { seen[w] = 1; live.push(w); }
       if (k === 0) {
         score[side]! += VALUE[after]! - VALUE[before]!;
         if (before === 4) fours[side]!--;
@@ -60,9 +63,8 @@ export function chooseMove(moves: readonly number[], p: EngineParams, rng: Rng, 
   /** Các ô trống nằm trong cửa sổ có đúng k quân của side và không có quân đối thủ. */
   const holes = (side: number, k: number) => {
     const out = new Set<number>();
-    WINDOWS.forEach((cells, w) => {
-      if (count[side]![w] === k && count[1 - side]![w] === 0) for (const c of cells) if (!board[c]) out.add(c);
-    });
+    for (const w of live)
+      if (count[side]![w] === k && count[1 - side]![w] === 0) for (const c of WINDOWS[w]!) if (!board[c]) out.add(c);
     return [...out];
   };
   const ranked = (side: number, tie: () => number) => {
