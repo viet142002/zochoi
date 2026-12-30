@@ -1,0 +1,138 @@
+.sudoku-root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  container-type: size;
+}
+
+/* 156 px: lề, dòng thông tin, hai khe và hai hàng nút. */
+.sudoku-info,
+.sudoku-board,
+.sudoku-pad {
+  flex: none;
+  width: min(100cqw - 8px, 100cqh - 156px, 560px);
+}
+
+.sudoku-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 28px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sudoku-status {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.sudoku-board {
+  display: grid;
+  grid-template-rows: repeat(9, minmax(0, 1fr));
+  aspect-ratio: 1;
+  border-top: 3px solid var(--line);
+  border-left: 3px solid var(--line);
+  background: var(--card);
+}
+
+.sudoku-row {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  min-height: 0;
+}
+
+/* Không có cursor: pointer thì Safari trên iPhone có thể không bắn click trên div. */
+.sudoku-cell {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  overflow: visible;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+  color: var(--accent);
+  font: 500 clamp(18px, 6cqw, 28px) / 1 var(--font-title);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sudoku-cell:nth-child(3n) { border-right-width: 3px; }
+.sudoku-row:nth-child(3n) > .sudoku-cell { border-bottom-width: 3px; }
+
+.sudoku-given {
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.sudoku-duplicate {
+  background: var(--card);
+  color: var(--danger);
+  text-decoration: underline;
+}
+
+.sudoku-duplicate::before,
+.sudoku-cell[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sudoku-duplicate::before { border: 2px dashed var(--danger); }
+.sudoku-cell[aria-selected='true']::after { border: 3px solid var(--accent); }
+/* Ô vừa trùng vừa đang chọn: viền đứt lùi vào trong để vẫn thấy. */
+.sudoku-duplicate[aria-selected='true']::before { inset: 3px; }
+
+/* Vòng focus của khung; nằm trên các ô bên cạnh. */
+.sudoku-cell:focus-visible { z-index: 1; }
+
+.sudoku-notes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  justify-items: center;
+  width: 3em;
+  color: var(--muted);
+  font-size: clamp(10px, 2.6cqw, 14px);
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.sudoku-notes > span {
+  min-height: 1em;
+}
+
+.sudoku-hidden .sudoku-text {
+  visibility: hidden;
+}
+
+.sudoku-pad {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sudoku-pad > .btn {
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+  height: 44px;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.15;
+}
+
+.sudoku-pad > .sudoku-digit {
+  font: 600 20px var(--font-title);
+}
