@@ -1,0 +1,109 @@
+.co-caro-root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px;
+  container-type: size;
+}
+
+/* cqw, cqh đo vùng trong của .co-caro-root (đã trừ lề 4 px); 108 px là dòng trạng thái, nút và khe. */
+.co-caro-board {
+  position: relative;
+  flex: none;
+  width: min(100cqw, 100cqh - 108px, 720px);
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  background: var(--card);
+}
+
+.co-caro-row {
+  display: grid;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+}
+
+/* Không có cursor: pointer thì Safari trên iPhone có thể không bắn click trên div. */
+.co-caro-cell {
+  position: relative;
+  aspect-ratio: 1;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.co-caro-cell > svg {
+  position: absolute;
+  z-index: 1;
+  top: 8%;
+  left: 8%;
+  width: 84%;
+  height: 84%;
+}
+
+.co-caro-x { color: var(--danger); }
+.co-caro-o { color: var(--accent); }
+
+.co-caro-aim::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--accent);
+  pointer-events: none;
+}
+
+.co-caro-aiming::before,
+.co-caro-aiming::after {
+  content: '';
+  position: absolute;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.co-caro-aiming::before {
+  top: calc((var(--r) + 0.5) * 100% / 15 - 1px);
+  left: 0;
+  width: 100%;
+  height: 2px;
+}
+
+.co-caro-aiming::after {
+  top: 0;
+  left: calc((var(--c) + 0.5) * 100% / 15 - 1px);
+  width: 2px;
+  height: 100%;
+}
+
+.co-caro-last::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid currentColor;
+  pointer-events: none;
+}
+
+.co-caro-win { background: currentColor; }
+.co-caro-win > svg { color: var(--card); }
+
+/* Vòng focus của khung; nằm trên hai đường ngắm và các ô bên cạnh. */
+.co-caro-cell:focus-visible { z-index: 2; }
+
+.co-caro-status {
+  flex: none;
+  height: 24px;
+  margin: 8px 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.co-caro-place {
+  flex: none;
+  min-width: 200px;
+  min-height: 44px;
+}
+
+.co-caro-place[aria-disabled='true'] {
+  opacity: 0.5;
+}
