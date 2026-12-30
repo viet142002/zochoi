@@ -57,3 +57,16 @@ test('khớp rồi cắt ngay: khung trắng của lần khớp tắt', () => {
   expect(visible('piece')).toBe(true);
   game.destroy();
 });
+
+test('tạm dừng giữa hai khung hình: khối đứng đúng chỗ của đồng hồ đã lưu', () => {
+  vi.stubEnv('MODE', 'test');
+  const el = document.createElement('div');
+  const game = createTowerScene(el, fakeContext({ difficulty: 'easy' }), t);
+  game.resume();
+  vi.advanceTimersByTime(1005);
+  game.pause();
+  const root = el.firstElementChild as HTMLElement;
+  expect(Number(root.dataset.offset)).toBeCloseTo(-3.5 + 2 * 1.005, 6);
+  game.destroy();
+  vi.unstubAllEnvs();
+});

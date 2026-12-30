@@ -307,6 +307,7 @@ export function createTowerScene(el: HTMLElement, ctx: GameContext, t: Messages<
       running = false;
       loop.stop();
       clock.stop();
+      if (!over) moveBlock(); // khối đứng đúng chỗ của đồng hồ sẽ được lưu
     },
     resume() {
       if (over) return;

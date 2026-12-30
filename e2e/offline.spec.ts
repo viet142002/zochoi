@@ -7,6 +7,8 @@ test.use({ serviceWorkers: 'allow' });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const ready = (page: Page) => expect(page.getByText('Sẵn sàng offline')).toBeVisible();
 const value = (page: Page) => page.getByTestId('hud-value');
+// waitForFunction coi Promise là giá trị đúng nên trả về ngay; kiểm bất đồng bộ phải poll.
+const eventually = (page: Page, check: () => Promise<boolean>) => expect.poll(() => page.evaluate(check)).toBe(true);
 
 async function gameIds(page: Page): Promise<string[]> {
   await expect(page.locator('a.card').first()).toBeVisible();
@@ -121,7 +123,7 @@ test('không hỏi cập nhật giữa ván, hỏi ở bảng kết quả @sw', 
   await openGame(page, 'mau');
   release(site);
   await checkForUpdate(page);
-  await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting);
+  await eventually(page, async () => !!(await navigator.serviceWorker.getRegistration())?.waiting);
   await button(page, '+1').click();
   await expect(page.getByText('Có bản mới')).toBeHidden();
   await button(page, 'Kết thúc').click();
@@ -149,7 +151,7 @@ test('tab khác cập nhật khi đang ở bảng kết quả: bảng không m�
   release(site);
   await checkForUpdate(page);
   await button(page, 'Cập nhật').click();
-  await b.waitForFunction(async () => {
+  await eventually(b, async () => {
     const r = (await navigator.serviceWorker.getRegistration())!;
     return !r.waiting && !r.installing && r.active?.state === 'activated';
   });
@@ -168,7 +170,7 @@ test('game tải lỗi khi có bản mới đang chờ: Tải lại thì kích h
   await ready(page);
   release(site);
   await checkForUpdate(page);
-  await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting);
+  await eventually(page, async () => !!(await navigator.serviceWorker.getRegistration())?.waiting);
   site.override(`/assets/${chunk}`, null);
   await page.evaluate(async (chunk) => {
     for (const name of await caches.keys()) {
@@ -182,5 +184,5 @@ test('game tải lỗi khi có bản mới đang chờ: Tải lại thì kích h
   await page.evaluate(() => ((window as { marker?: boolean }).marker = true));
   await button(page, 'Tải lại').click();
   await page.waitForFunction(() => !(window as { marker?: boolean }).marker);
-  await page.waitForFunction(async () => !(await navigator.serviceWorker.getRegistration())!.waiting);
+  await eventually(page, async () => !(await navigator.serviceWorker.getRegistration())!.waiting);
 });
