@@ -19,7 +19,7 @@ export const definition: GameDefinition = {
   better: 'higher',
   realtime: false,
   scoreDisplay: 'bar',
-  saveVersion: 1,
+  saveVersion: 2,
   onAbandon: 'loss',
   loadHelp: () => import('./help').then((m) => m.help),
   load: () => import('./index').then((m) => m.gameModule),

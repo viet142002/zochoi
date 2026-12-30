@@ -3,6 +3,8 @@ import type { Page } from '@playwright/test';
 import { expect, openGame, test } from './fixtures';
 
 /** Thay Worker của trang: máy đi lần lượt các ô đã cho. */
+/** Số ô trong file này tính trên khung 15×15 giữa bàn 25×25. */
+const big = (i: number) => (Math.floor(i / 15) + 5) * 25 + (i % 15) + 5;
 const scripted = (page: Page, cells: number[]) => page.addInitScript((list) => {
   window.Worker = class {
     onmessage: ((e: MessageEvent) => void) | null = null;
@@ -12,9 +14,9 @@ const scripted = (page: Page, cells: number[]) => page.addInitScript((list) => {
     }
     terminate() {}
   } as unknown as typeof Worker;
-}, cells);
+}, cells.map(big));
 const CORNER = [0, 2, 4, 6]; // O đi rời nhau, không cản X
-const cell = (page: Page, i: number) => page.locator(`[data-cell="${i}"]`);
+const cell = (page: Page, i: number) => page.locator(`[data-cell="${big(i)}"]`);
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const xs = (page: Page) => page.locator('.co-caro-x');
 const os = (page: Page) => page.locator('.co-caro-o');
@@ -35,14 +37,13 @@ async function playX(page: Page, cells: number[], place: (i: number) => Promise<
   }
 }
 
-const tapTwice = (page: Page) => async (i: number) => {
-  await cell(page, i).tap();
+const tap = (page: Page) => async (i: number) => {
   await cell(page, i).tap();
 };
 
 test('thắng bằng chạm: bảng kết quả báo thắng và chuỗi 1 trận', async ({ page }) => {
   await start(page);
-  await playX(page, [108, 109, 110, 111, 112], tapTwice(page));
+  await playX(page, [108, 109, 110, 111, 112], tap(page));
   await expect(dialog(page)).toContainText('Thắng rồi!');
   await expect(page.getByTestId('result-value')).toHaveText('1 trận thắng liên tiếp');
 });
@@ -58,37 +59,22 @@ test('thắng chỉ bằng bàn phím', async ({ page }) => {
   await expect(dialog(page)).toContainText('Thắng rồi!');
 });
 
-test('bấm nút Đặt quân bằng Enter rồi vẫn dùng tiếp được mũi tên', async ({ page }) => {
-  await start(page);
-  await cell(page, 112).click();
-  await button(page, 'Đặt quân').focus();
-  await page.keyboard.press('Enter');
-  await expect(os(page)).toHaveCount(1);
-  await expect(button(page, 'Đặt quân')).toBeFocused();
-  await page.keyboard.press('Shift+Tab');
-  await expect(cell(page, 112)).toBeFocused();
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('Enter');
-  await expect(cell(page, 113)).toHaveClass(/co-caro-x/);
-});
-
 test('thua thì chuỗi hiện tại về 0', async ({ page }) => {
   await start(page, [0, 1, 2, 3, 4]);
-  await playX(page, [210, 212, 214, 180, 182], tapTwice(page), 5);
+  await playX(page, [210, 212, 214, 180, 182], tap(page), 5);
   await expect(dialog(page)).toContainText('Thua rồi');
   await expect(page.getByTestId('result-value')).toHaveText('0 trận thắng liên tiếp');
 });
 
-test('kéo chuột từ ô này sang ô khác không ngắm, không đặt', async ({ page }) => {
+test('kéo chuột từ ô này sang ô khác không đặt', async ({ page }) => {
   await start(page);
   await cell(page, 112).dragTo(cell(page, 116));
-  await expect(page.locator('.co-caro-aim')).toHaveCount(0);
   await expect(xs(page)).toHaveCount(0);
 });
 
 test('Chơi lại từ đầu giữa ván: hộp xác nhận nói tính một trận thua', async ({ page }) => {
   await start(page);
-  await tapTwice(page)(112);
+  await tap(page)(112);
   await button(page, 'Tạm dừng').click();
   await button(page, 'Chơi lại từ đầu').click();
   await expect(page.getByText('Ván này tính là một trận thua ở mức Dễ. Chuỗi thắng hiện tại về 0.')).toBeVisible();
@@ -121,7 +107,7 @@ const savedMoves = (page: Page) =>
 
 test('tải lại trang giữa ván thì bàn còn đúng', async ({ page }) => {
   await start(page);
-  await tapTwice(page)(112);
+  await tap(page)(112);
   await expect.poll(() => savedMoves(page)).toBe(2);
   await page.reload();
   await expect(cell(page, 112)).toHaveClass(/co-caro-x/);
@@ -137,15 +123,13 @@ const scrolls = (page: Page) =>
 
 test.describe('360×640', () => {
   test.use({ viewport: { width: 360, height: 640 } });
-  test('màn 360x640: thấy đủ 225 ô và nút Đặt quân, không cuộn, ô rộng từ 23 px, nút cao từ 44 px', async ({ page }) => {
+  test('màn 360x640: thấy đủ 225 ô, không cuộn trang, ô rộng từ 23 px', async ({ page }) => {
     await start(page);
     await expect(page.getByRole('gridcell')).toHaveCount(225);
-    for (const i of [0, 14, 210, 224]) await expect(cell(page, i)).toBeInViewport({ ratio: 1 });
-    await expect(button(page, 'Đặt quân')).toBeInViewport({ ratio: 1 });
+    for (const i of [0, 14, 210, 224]) await expect(cell(page, i)).toBeInViewport({ ratio: 0.99 });
     expect(await scrolls(page)).toBe(false);
     const widths = await page.getByRole('gridcell').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
     expect(Math.min(...widths)).toBeGreaterThanOrEqual(23);
-    expect((await button(page, 'Đặt quân').boundingBox())!.height).toBeGreaterThanOrEqual(44);
   });
 });
 
@@ -155,23 +139,21 @@ test.describe('1280×800', () => {
     await start(page);
     const stage = (await page.getByTestId('stage').boundingBox())!;
     const board = (await page.getByRole('grid').boundingBox())!;
-    const place = (await button(page, 'Đặt quân').boundingBox())!;
     expect(board.x).toBeGreaterThanOrEqual(stage.x);
     expect(board.y).toBeGreaterThanOrEqual(stage.y);
     expect(board.x + board.width).toBeLessThanOrEqual(stage.x + stage.width + 0.5);
-    expect(place.y + place.height).toBeLessThanOrEqual(stage.y + stage.height + 0.5);
+    expect(board.y + board.height).toBeLessThanOrEqual(stage.y + stage.height + 0.5);
     expect(await scrolls(page)).toBe(false);
   });
 });
 
 test.describe('tiếng Anh, giao diện tối', () => {
   test.use({ locale: 'en-US', colorScheme: 'dark' });
-  test('tiếng Anh và giao diện tối: nút ghi Place, quân X màu #FF8A7A', async ({ page }) => {
+  test('tiếng Anh và giao diện tối: quân X màu #FF8A7A', async ({ page }) => {
     await start(page);
-    await tapTwice(page)(112);
-    await expect(button(page, 'Place')).toBeVisible();
+    await tap(page)(112);
     await expect(cell(page, 112)).toHaveCSS('color', 'rgb(255, 138, 122)');
-    await expect(cell(page, 0)).toHaveAccessibleName('Row 1, column 1, computer’s O, last move');
+    await expect(cell(page, 0)).toHaveAccessibleName('Row 3, column 3, computer’s O, last move');
   });
 });
 
@@ -180,7 +162,6 @@ test('worker thật ở mức Khó: máy đặt O trong 5 giây, không có lỗ
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
   await openGame(page, 'co-caro', { difficulty: 'hard', seed: 1 });
-  await cell(page, 112).click();
   await cell(page, 112).click();
   await expect(page.getByRole('gridcell', { name: /quân O của máy/ })).toHaveCount(1, { timeout: 5000 });
   expect(errors).toEqual([]);
@@ -195,7 +176,6 @@ test.describe('offline', () => {
     await page.reload();
     await openGame(page, 'co-caro');
     await cell(page, 112).click();
-    await cell(page, 112).click();
     await expect(os(page)).toHaveCount(1);
   });
 
@@ -204,7 +184,7 @@ test.describe('offline', () => {
     await expect(page.getByText('Sẵn sàng offline')).toBeVisible();
     const b = await context.newPage();
     await openGame(b, 'co-caro');
-    await tapTwice(b)(112);
+    await tap(b)(112);
     await expect(os(b)).toHaveCount(1);
 
     // Bản mới: chunk của game (và worker, nếu là file riêng) đổi tên, file cũ không còn trên máy chủ.
@@ -225,8 +205,19 @@ test.describe('offline', () => {
     // Tạm dừng dừng worker; nước sau tạo worker mới.
     await button(b, 'Tạm dừng').click();
     await button(b, 'Chơi tiếp').click();
-    await tapTwice(b)(0);
+    await tap(b)(0);
     await expect(os(b)).toHaveCount(2);
     await expect(b.getByRole('alert')).toBeHidden();
   });
+});
+
+test('quân sát mép thì bàn mở rộng, ô giữ cỡ và kéo xem được', async ({ page }) => {
+  await start(page, [14]);
+  const width = (await cell(page, 112).boundingBox())!.width;
+  await cell(page, 112).tap();
+  await expect(os(page)).toHaveCount(1);
+  await expect(page.getByRole('gridcell')).toHaveCount(19 * 19);
+  expect((await cell(page, 112).boundingBox())!.width).toBeCloseTo(width, 0);
+  await expect(cell(page, 14)).toBeInViewport({ ratio: 0.9 });
+  expect(await scrolls(page)).toBe(false);
 });

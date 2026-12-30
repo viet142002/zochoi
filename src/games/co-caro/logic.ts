@@ -1,5 +1,28 @@
-export const SIZE = 15;
+export const SIZE = 25;
 export const CELLS = SIZE * SIZE;
+/** Cỡ bàn thấy lúc đầu; quân tới sát mép thì bàn hiện thêm, tối đa SIZE. */
+export const VIEW = 15;
+
+export function viewSize(moves: readonly number[]): number {
+  const mid = (SIZE - 1) / 2;
+  const far = Math.max(0, ...moves.map((c) => Math.max(Math.abs(Math.floor(c / SIZE) - mid), Math.abs((c % SIZE) - mid))));
+  return 2 * Math.min(mid, Math.max((VIEW - 1) / 2, far + 2)) + 1;
+}
+
+/** Hàng, cột (từ 1) tính trên phần bàn đang thấy. */
+export function rowCol(cell: number, moves: readonly number[]): [number, number] {
+  const off = (SIZE - viewSize(moves)) / 2;
+  return [Math.floor(cell / SIZE) - off + 1, (cell % SIZE) - off + 1];
+}
+
+/** Ván dở saveVersion 1 đánh số ô theo bàn 15×15: dời vào giữa bàn lớn. */
+export function migrateState(raw: unknown): unknown | null {
+  const { moves, rng } = (raw ?? {}) as Partial<CaroState>;
+  const old = (c: unknown) => Number.isInteger(c) && (c as number) >= 0 && (c as number) < 225;
+  if (!Array.isArray(moves) || !moves.every(old)) return null;
+  const off = (SIZE - 15) / 2;
+  return { moves: moves.map((c) => (Math.floor(c / 15) + off) * SIZE + (c % 15) + off), rng };
+}
 
 export interface CaroState { moves: number[]; rng: number }
 

@@ -22,11 +22,11 @@ export const help: Record<Locale, HelpContent> = {
     illustration: Illustration,
     goal: 'Có 5 quân liên tiếp trước máy',
     touch: [
-      { action: 'Chạm một ô', result: 'Ngắm' },
-      { action: 'Chạm lại ô đó hoặc bấm Đặt quân', result: 'Đặt quân' },
+      { action: 'Chạm một ô', result: 'Đặt quân' },
+      { action: 'Kéo bàn', result: 'Xem vùng khác khi bàn đã rộng ra' },
     ],
     keyboard: [
-      { action: 'Chuột trái', result: 'Ngắm, bấm lại để đặt' },
+      { action: 'Chuột trái', result: 'Đặt quân' },
       { action: 'Mũi tên', result: 'Di chuyển' },
       { action: 'Enter', result: 'Đặt quân' },
     ],
@@ -36,11 +36,11 @@ export const help: Record<Locale, HelpContent> = {
     illustration: Illustration,
     goal: 'Get 5 in a row before the computer does',
     touch: [
-      { action: 'Tap a square', result: 'Aim' },
-      { action: 'Tap it again or press Place', result: 'Place your piece' },
+      { action: 'Tap a square', result: 'Place your piece' },
+      { action: 'Drag the board', result: 'Look around once it has grown' },
     ],
     keyboard: [
-      { action: 'Left click', result: 'Aim, click again to place' },
+      { action: 'Left click', result: 'Place your piece' },
       { action: 'Arrow keys', result: 'Move' },
       { action: 'Enter', result: 'Place your piece' },
     ],

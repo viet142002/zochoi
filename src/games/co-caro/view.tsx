@@ -1,8 +1,8 @@
 import type { VNode } from 'preact';
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { Messages } from '../../i18n';
 import { useGridFocus } from '../_shared/useGridFocus';
-import { isMachineTurn, SIZE, winLine } from './logic';
+import { isMachineTurn, SIZE, VIEW, viewSize, winLine } from './logic';
 import type { vi } from './vi';
 import './style.css';
 
@@ -12,7 +12,6 @@ export interface CaroViewProps {
   paused: boolean;
   finished: boolean;
   onPlace(cell: number): boolean; // false: không đặt được lúc này
-  onAim(cell: number): void; // để index.ts gọi ctx.announce
 }
 
 const cellOf = (e: Event): number | null => {
@@ -26,91 +25,89 @@ const Stone = ({ x }: { x: boolean }) => (
   </svg>
 );
 
-export function CaroView({ moves, t, paused, finished, onPlace, onAim }: CaroViewProps): VNode {
+export function CaroView({ moves, t, paused, finished, onPlace }: CaroViewProps): VNode {
+  const n = viewSize(moves);
+  const off = (SIZE - n) / 2;
   const last = moves.at(-1);
   const start = last ?? (SIZE * SIZE - 1) / 2;
   const grid = useGridFocus({
-    rows: SIZE, cols: SIZE, paused,
-    initial: { row: Math.floor(start / SIZE), col: start % SIZE },
+    rows: n, cols: n, paused,
+    initial: { row: Math.floor(start / SIZE) - off, col: (start % SIZE) - off },
   });
-  const [picked, setAim] = useState<number | null>(null);
-  const aim = picked === null || finished || moves.includes(picked) ? null : picked;
-  const machineTurn = isMachineTurn(moves);
+  const scroller = useRef<HTMLDivElement>(null);
+  const shown = useRef<number | undefined>(undefined);
+  const down = useRef<[number, number] | undefined>(undefined);
   const stones = new Map(moves.map((cell, i) => [cell, i % 2 === 0]));
   const win = new Set(winLine(moves));
 
-  const place = (cell: number) => {
-    if (onPlace(cell)) setAim(null);
-  };
+  useLayoutEffect(() => {
+    const view = scroller.current!;
+    const grown = shown.current === undefined ? 0 : (n - shown.current) / 2;
+    if (shown.current === undefined) {
+      view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2;
+      view.scrollTop = (view.scrollHeight - view.clientHeight) / 2;
+    } else if (grown > 0) {
+      // Hàng cột mới chèn ở mọi phía: giữ nguyên chỗ đang xem và ô đang chọn.
+      view.scrollLeft += (grown * view.clientWidth) / VIEW;
+      view.scrollTop += (grown * view.clientHeight) / VIEW;
+      grid.setActive(grid.active.row + grown, grid.active.col + grown);
+    }
+    shown.current = n;
+    view.querySelector(`[data-cell="${last}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [moves.length]);
 
   function onClick(e: MouseEvent) {
     const cell = cellOf(e);
-    if (cell === null || paused || finished || stones.has(cell)) return;
-    if (cell === aim) return place(cell);
-    grid.setActive(Math.floor(cell / SIZE), cell % SIZE);
-    setAim(cell);
-    onAim(cell);
+    // Không có hoàn tác: chạm bị trượt (định kéo bàn) thì không đặt quân.
+    const slid = e.detail && down.current && Math.hypot(e.clientX - down.current[0], e.clientY - down.current[1]) > 10;
+    if (cell === null || slid || paused || finished || stones.has(cell)) return;
+    grid.setActive(Math.floor(cell / SIZE) - off, (cell % SIZE) - off);
+    onPlace(cell);
   }
 
   function onKeyDown(e: KeyboardEvent) {
     grid.gridProps.onKeyDown(e);
-    if (e.ctrlKey || e.altKey || e.metaKey) return;
-    if (e.key.startsWith('Arrow')) setAim(null);
-    if (e.key !== 'Enter') return;
+    if (e.ctrlKey || e.altKey || e.metaKey || e.key !== 'Enter') return;
     e.preventDefault();
     // Lấy ô từ sự kiện: grid.active có thể còn là giá trị của lần vẽ trước.
     const cell = cellOf(e);
-    if (e.repeat || cell === null) return;
-    onPlace(cell);
-    setAim(null);
+    if (!e.repeat && cell !== null) onPlace(cell);
   }
-
-  let status = '';
-  if (aim !== null) status = t.aiming(Math.floor(aim / SIZE) + 1, (aim % SIZE) + 1);
-  else if (!finished) status = machineTurn ? t.thinking : t.yourTurn;
 
   return (
     <div class="co-caro-root">
-      <div
-        class={aim === null ? 'co-caro-board' : 'co-caro-board co-caro-aiming'}
-        style={aim === null ? undefined : { '--r': Math.floor(aim / SIZE), '--c': aim % SIZE }}
-        aria-label={t.board} {...grid.gridProps} onClick={onClick} onKeyDown={onKeyDown}
-      >
-        {Array.from({ length: SIZE }, (_, row) => (
-          <div class="co-caro-row" role="row" key={row}>
-            {Array.from({ length: SIZE }, (_, col) => {
-              const cell = row * SIZE + col;
-              const x = stones.get(cell);
-              const what = x === undefined ? t.empty : x ? t.mine : t.theirs;
-              const label = t.cell(row + 1, col + 1, what);
-              const cls = [
-                'co-caro-cell',
-                x !== undefined && (x ? 'co-caro-x' : 'co-caro-o'),
-                cell === aim && 'co-caro-aim',
-                cell === last && 'co-caro-last',
-                win.has(cell) && 'co-caro-win',
-              ];
-              return (
-                <div
-                  class={cls.filter(Boolean).join(' ')} key={col} {...grid.cellProps(row, col)}
-                  data-cell={cell} aria-label={cell === last ? `${label}, ${t.lastMove}` : label}
-                >
-                  {x !== undefined && <Stone x={x} />}
-                </div>
-              );
-            })}
-          </div>
-        ))}
+      <div class="co-caro-view" ref={scroller}>
+        <div
+          class="co-caro-board" style={{ '--n': n }} aria-label={t.board(n)} {...grid.gridProps}
+          onPointerDown={(e) => { down.current = [e.clientX, e.clientY]; }} onClick={onClick} onKeyDown={onKeyDown}
+        >
+          {Array.from({ length: n }, (_, row) => (
+            <div class="co-caro-row" role="row" key={row + off}>
+              {Array.from({ length: n }, (_, col) => {
+                const cell = (row + off) * SIZE + col + off;
+                const x = stones.get(cell);
+                const what = x === undefined ? t.empty : x ? t.mine : t.theirs;
+                const label = t.cell(row + 1, col + 1, what);
+                const cls = [
+                  'co-caro-cell',
+                  x !== undefined && (x ? 'co-caro-x' : 'co-caro-o'),
+                  cell === last && 'co-caro-last',
+                  win.has(cell) && 'co-caro-win',
+                ];
+                return (
+                  <div
+                    class={cls.filter(Boolean).join(' ')} key={col + off} {...grid.cellProps(row, col)}
+                    data-cell={cell} aria-label={cell === last ? `${label}, ${t.lastMove}` : label}
+                  >
+                    {x !== undefined && <Stone x={x} />}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
       </div>
-      <p class="co-caro-status">{status}</p>
-      {/* aria-disabled: nút disabled đang giữ focus sẽ làm mất focus và phím không còn tới game. */}
-      <button
-        type="button" class="btn btn-primary co-caro-place"
-        aria-disabled={aim === null || machineTurn ? 'true' : 'false'}
-        onClick={() => aim !== null && place(aim)}
-      >
-        {t.place}
-      </button>
+      <p class="co-caro-status">{finished ? '' : isMachineTurn(moves) ? t.thinking : t.yourTurn}</p>
     </div>
   );
 }

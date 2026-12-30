@@ -4,7 +4,9 @@ import { PARAMS } from './difficulty';
 import { chooseMove, type EngineParams } from './engine';
 import { CELLS, outcomeOf, SIZE } from './logic';
 
-const at = (row: number, col: number) => row * SIZE + col;
+/** Toạ độ trên khung 15×15 giữa bàn. */
+const at = (row: number, col: number) => (row + 5) * SIZE + col + 5;
+const old = (c: number) => at(Math.floor(c / 15), c % 15);
 const easy = { ...PARAMS.easy, randomRate: 0 }; // bỏ phần ngẫu nhiên để kiểm phần tính
 const LEVELS = [['dễ', easy], ['trung bình', PARAMS.medium], ['khó', PARAMS.hard]] as const;
 /** Các nước máy có thể chọn với 20 hạt giống khác nhau. */
@@ -41,7 +43,7 @@ test('mức dễ đi ngẫu nhiên khoảng 25%', () => {
   expect(missed).toBeLessThan(300);
 });
 test('mức khó thắng bằng chuỗi nước bốn dài hơn 4 nước', () => {
-  const moves = [112, 129, 81, 83, 96, 128, 66, 111, 80, 127, 64, 48, 51, 36, 126];
+  const moves = [112, 129, 81, 83, 96, 128, 66, 111, 80, 127, 64, 48, 51, 36, 126].map(old);
   const rng = createRng(5);
   // Đồng hồ đứng yên: máy CI chậm không được làm đổi nước đi.
   while (outcomeOf(moves) === null) moves.push(chooseMove(moves, PARAMS.hard, rng, () => 0)); // máy cầm cả hai bên
@@ -62,7 +64,7 @@ test('bàn còn hai ô trống thì chọn một trong hai', () => {
   const cells = Array.from({ length: CELLS }, (_, i) => i);
   const x = cells.filter(isX), o = cells.filter((i) => !isX(i));
   const full = x.flatMap((c, i) => (i < o.length ? [c, o[i]!] : [c]));
-  for (const [, p] of LEVELS) expect(full.slice(223)).toContain(chooseMove(full.slice(0, 223), p, createRng(1)));
+  for (const [, p] of LEVELS) expect(full.slice(CELLS - 2)).toContain(chooseMove(full.slice(0, CELLS - 2), p, createRng(1)));
 });
 test('không sửa mảng moves truyền vào', () => {
   const moves = [...THREE];

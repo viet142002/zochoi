@@ -2,12 +2,13 @@ import { h, render } from 'preact';
 import type { GameModule } from '../../core/types';
 import { PARAMS } from './difficulty';
 import { en } from './en';
-import { isMachineTurn, outcomeOf, parseState, playMove, SIZE, type CaroState } from './logic';
+import { isMachineTurn, migrateState, outcomeOf, parseState, playMove, rowCol, type CaroState } from './logic';
 import { createMachine } from './machine';
 import { vi } from './vi';
 import { CaroView } from './view';
 
 export const gameModule: GameModule = {
+  migrateSave: (state) => migrateState(state),
   async mount(el, ctx) {
     const t = { vi, en }[ctx.locale];
     // Ván dở hỏng thì ném ở đây, trước khi thêm gì vào el.
@@ -16,7 +17,6 @@ export const gameModule: GameModule = {
     let state: CaroState = restored;
     let paused = true;
     const finished = () => outcomeOf(state.moves) !== null;
-    const rowCol = (cell: number) => [Math.floor(cell / SIZE) + 1, (cell % SIZE) + 1] as const;
 
     const machine = createMachine({
       onReply({ cell, rng }) {
@@ -27,7 +27,7 @@ export const gameModule: GameModule = {
         }
         advance({ ...next, rng });
         // Sau advance: máy thắng thì khung đã ngừng đọc, không báo nhầm “Đến lượt bạn”.
-        ctx.announce(t.machineMoved(...rowCol(cell)));
+        ctx.announce(t.machineMoved(...rowCol(cell, state.moves)));
       },
       onError: (error) => ctx.onError(error),
     });
@@ -59,7 +59,6 @@ export const gameModule: GameModule = {
       render(
         h(CaroView, {
           moves: state.moves, t, paused, finished: finished(), onPlace,
-          onAim: (cell: number) => ctx.announce(t.aimHint(...rowCol(cell))),
         }),
         el,
       );
