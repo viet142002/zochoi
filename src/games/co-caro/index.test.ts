@@ -123,6 +123,14 @@ test('máy trả lời: có quân O, lưu lần hai, rng mới, đọc nước �
   expect(ctx.announce).toHaveBeenLastCalledWith('Máy đặt hàng 8, cột 9. Đến lượt bạn.');
   expect(cell(7, 8).classList).toContain('co-caro-o');
 });
+test('máy thắng thì không đọc Đến lượt bạn khi ván còn đang chơi', async () => {
+  await open(saved([0, at(7, 3), 2, at(7, 4), 4, at(7, 5), 6, at(7, 6), 8]));
+  await reply({ cell: at(7, 7), rng: 2 });
+  // Khung bỏ qua announce sau onEnd, nên câu đọc phải đến sau.
+  const [end] = vi.mocked(ctx.onEnd).mock.invocationCallOrder;
+  const [said] = vi.mocked(ctx.announce).mock.invocationCallOrder;
+  expect(said).toBeGreaterThan(end!);
+});
 test('khi máy đang nghĩ thì bấm hai lần vào ô khác chỉ ngắm, không đặt', async () => {
   await place(7, 7);
   await place(3, 3);

@@ -25,8 +25,9 @@ export const gameModule: GameModule = {
           ctx.onError(new Error(`co-caro: máy trả nước không hợp lệ ${cell}`));
           return;
         }
-        ctx.announce(t.machineMoved(...rowCol(cell)));
         advance({ ...next, rng });
+        // Sau advance: máy thắng thì khung đã ngừng đọc, không báo nhầm “Đến lượt bạn”.
+        ctx.announce(t.machineMoved(...rowCol(cell)));
       },
       onError: (error) => ctx.onError(error),
     });

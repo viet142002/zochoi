@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, openGame, test } from './fixtures';
 
@@ -196,5 +197,36 @@ test.describe('offline', () => {
     await cell(page, 112).click();
     await cell(page, 112).click();
     await expect(os(page)).toHaveCount(1);
+  });
+
+  test('hai tab: tab A cập nhật, tab B đang đánh dở vẫn đánh được với máy @sw', async ({ page, context, site }) => {
+    await page.goto('/');
+    await expect(page.getByText('Sẵn sàng offline')).toBeVisible();
+    const b = await context.newPage();
+    await openGame(b, 'co-caro');
+    await tapTwice(b)(112);
+    await expect(os(b)).toHaveCount(1);
+
+    // Bản mới: chunk của game (và worker, nếu là file riêng) đổi tên, file cũ không còn trên máy chủ.
+    let sw = readFileSync('dist-test/sw.js', 'utf8');
+    for (const file of readdirSync('dist-test/assets').filter((f) => /^(co-caro|worker)-.*\.js$/.test(f))) {
+      const next = file.replace('.js', '-v2.js');
+      sw = sw.replaceAll(file, next);
+      site.override(`/assets/${next}`, readFileSync(`dist-test/assets/${file}`, 'utf8'));
+      site.override(`/assets/${file}`, null);
+    }
+    site.override('/sw.js', `${sw}\n//v2`);
+    await page.evaluate(async () => void (await (await navigator.serviceWorker.getRegistration())!.update()));
+    await page.evaluate(() => ((window as { marker?: boolean }).marker = true));
+    await button(page, 'Cập nhật').click();
+    await page.waitForFunction(() => !(window as { marker?: boolean }).marker);
+    await expect(page.getByText('Sẵn sàng offline')).toBeVisible();
+
+    // Tạm dừng dừng worker; nước sau tạo worker mới.
+    await button(b, 'Tạm dừng').click();
+    await button(b, 'Chơi tiếp').click();
+    await tapTwice(b)(0);
+    await expect(os(b)).toHaveCount(2);
+    await expect(b.getByRole('alert')).toBeHidden();
   });
 });

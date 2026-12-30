@@ -1,4 +1,5 @@
 import type { EngineParams } from './engine';
+import EngineWorker from './worker?worker&inline';
 
 export interface MachineRequest { moves: number[]; params: EngineParams; rng: number }
 export interface MachineReply { cell: number; rng: number } // rng: trạng thái sau khi tính
@@ -18,8 +19,8 @@ export function createMachine(o: { onReply(reply: MachineReply): void; onError(e
   }
 
   function start(): Worker {
-    // Vite chỉ nhận ra worker khi biểu thức này viết liền.
-    const next = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+    // Inline: file worker riêng bị xóa khỏi cache khi web cập nhật, còn tab đang chơi vẫn cần tạo worker mới.
+    const next = new EngineWorker();
     // Sự kiện của worker đã bị stop() có thể còn trong hàng đợi.
     next.onmessage = (e: MessageEvent<MachineReply>) => {
       if (worker !== next) return;
