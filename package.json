@@ -14,7 +14,8 @@
     "build:test": "vite build --mode test --outDir dist-test",
     "build:all": "npm run build && npm run build:thu && npm run build:test",
     "e2e": "playwright test",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "sudoku": "node scripts/sudoku.mjs"
   },
   "dependencies": {
     "idb": "^8.0.4",
