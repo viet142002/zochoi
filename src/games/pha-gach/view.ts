@@ -6,6 +6,7 @@ import {
   advance, BALL_R, BRICK_H, BRICK_W, brickRect, COLS, createGame, type GameState, H, isFresh, launch, movePaddle,
   PADDLE_H, PADDLE_Y, parseState, STEP, type StepEvent, W,
 } from './logic';
+import { createProbe } from './probe';
 import { vi } from './vi';
 
 const STATUS_H = 32;
@@ -56,6 +57,9 @@ export function createView(el: HTMLElement, ctx: GameContext): GameInstance {
   const keys = new Set<string>();
   // Mỗi ngón đang đặt trên màn kéo theo quãng đi của riêng nó, nên ngón tì yên không cản ngón khác.
   const fingers = new Map<number, { lastX: number; canLaunch: boolean }>();
+
+  const probe = import.meta.env.MODE !== 'production' && new URLSearchParams(location.search).has('fps')
+    ? createProbe(root) : null;
 
   function updateText() {
     root.dataset.phase = state.phase;
@@ -144,6 +148,7 @@ export function createView(el: HTMLElement, ctx: GameContext): GameInstance {
   }
 
   const loop = createLoop((dt) => {
+    const started = probe ? performance.now() : 0;
     const dir = +keys.has('ArrowRight') - +keys.has('ArrowLeft');
     if (dir) movePaddle(state, params, state.paddleX + dir * KEY_SPEED * dt);
     for (const f of fades) f.age += dt;
@@ -157,6 +162,7 @@ export function createView(el: HTMLElement, ctx: GameContext): GameInstance {
     };
     handle(next.events);
     draw();
+    probe?.frame(dt, performance.now() - started);
   });
 
   const toPointer = (clientX: number) =>
