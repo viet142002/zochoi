@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { createTilt, gravity, lean, tiltAvailable, toInput } from './tilt';
+import { createTilt, gravity, lean, tiltAvailable, toInput, type Vec3 } from './tilt';
 
 type Angles = [number, number, number];
 const at = (from: Angles, to: Angles) => lean(gravity(...from), gravity(...to));
@@ -21,6 +21,22 @@ test.each<[string, Angles, Angles, number, number]>([
 });
 
 const deg = (d: number) => Math.sin((d * Math.PI) / 180);
+
+// Nằm nghiêng: góc ±90 là màn dựng đứng trên cạnh, ±117 là mặt màn chúc xuống 27 độ.
+describe.each([50, 70, 90, 110, 117, -50, -70, -90, -110, -117])('nằm nghiêng, máy ở góc %d độ', (g) => {
+  const at90 = (angle: number): Vec3 => [deg(angle), 0, -deg(90 - angle)];
+  test('hạ thêm cạnh phải thì bi lăn sang phải', () => {
+    const v = lean(at90(g), at90(g + 10));
+    expect(v.x).toBeCloseTo(deg(10), 3);
+    expect(v.y).toBeCloseTo(0, 3);
+  });
+  test('hạ cạnh dưới thì bi lăn xuống', () => {
+    const [x, , z] = at90(g);
+    const v = lean(at90(g), [x * deg(80), -deg(10), z * deg(80)]);
+    expect(v.x).toBeCloseTo(0, 3);
+    expect(v.y).toBeCloseTo(deg(10), 3);
+  });
+});
 
 test('nghiêng 1 độ không có lực, 15 độ là 1, 40 độ vẫn là 1', () => {
   expect(toInput({ x: deg(1), y: 0 })).toEqual({ x: 0, y: 0 });

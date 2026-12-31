@@ -173,6 +173,18 @@ test.describe('chuột và bàn phím', () => {
     expect(await ball(page)).toEqual({ x: 2.5, y: 3.5, vx: 0, vy: 0 });
   });
 
+  test('tải lại rồi Chơi lại từ đầu ngay lúc đếm ngược: vẫn hỏi trước khi bỏ ván', async ({ page }) => {
+    await start(page);
+    await put(page, 2.5, 3.5);
+    await page.keyboard.press('Escape');
+    await expect(menu(page)).toContainText('Ván này đã được lưu.');
+    await page.reload();
+    await expect(page.locator('.countdown')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await button(page, 'Chơi lại từ đầu').click();
+    await expect(page.getByRole('dialog', { name: 'Bỏ ván đang chơi?' })).toBeVisible();
+  });
+
   test('ván dở hỏng: hiện màn lỗi, Bỏ ván này vào được ván mới', async ({ page }) => {
     await seedSave(page, {
       gameId: 'bi-me-cung', difficulty: 'easy', saveVersion: 1, value: 2000, updatedAt: 1,
@@ -345,6 +357,18 @@ test.describe('máy cảm ứng', () => {
     await expect(hud(page)).toHaveText('0:00');
     await resume(page);
     await ticks(page);
+  });
+
+  test('tạm dừng trước khi có số liệu: không lưu kéo, chơi tiếp vẫn được chọn', async ({ page }) => {
+    await fakeSensor(page, { silent: true });
+    await start(page);
+    await button(page, 'Nghiêng máy').click();
+    await page.keyboard.press('Escape');
+    await expect(menu(page)).toBeVisible();
+    await page.waitForTimeout(1200); // quá hạn chờ số liệu
+    await resume(page);
+    await expect(panel(page)).toBeVisible();
+    await expect(page.locator('.bi-me-cung-notice')).toBeHidden();
   });
 
   test.describe('360×740', () => {

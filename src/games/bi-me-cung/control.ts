@@ -70,10 +70,10 @@ export function createControl(el: HTMLElement): { input(): Vec | null; clear(): 
         const len = Math.hypot(x, y) || 1;
         return { x: x / len, y: y / len };
       }
-      if (!fingers.size) return null;
-      const f = stick === null ? undefined : fingers.get(stick);
-      const len = f ? Math.hypot(f.x - f.x0, f.y - f.y0) : 0;
-      if (!f || len <= DEAD_PX) return { x: 0, y: 0 };
+      if (stick === null) return null; // ngón tì yên không tắt nghiêng
+      const f = fingers.get(stick)!;
+      const len = Math.hypot(f.x - f.x0, f.y - f.y0);
+      if (len <= DEAD_PX) return { x: 0, y: 0 };
       const k = Math.min(1, (len - DEAD_PX) / (FULL_PX - DEAD_PX)) / len;
       return { x: (f.x - f.x0) * k, y: (f.y - f.y0) * k };
     },

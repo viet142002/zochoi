@@ -27,11 +27,14 @@ function level(axis: Vec3, n: Vec3): Vec3 {
 /** Sin của góc nghiêng so với mốc; y dương là xuống dưới màn. */
 export function lean(neutral: Vec3, now: Vec3): Vec {
   // Máy dựng nghiêng hẳn sang bên thì trục x gần trùng mốc: dựng từ trục y.
-  const side = Math.abs(neutral[0]) > 0.9;
+  const side = Math.abs(neutral[0]) > 0.7;
   const first = level(side ? [0, 1, 0] : [1, 0, 0], neutral);
-  const right = side ? cross(neutral, first) : first;
+  let right = side ? cross(neutral, first) : first;
   let up = side ? first : cross(right, neutral);
-  if (neutral[2] > 0.5) up = [-up[0], -up[1], -up[2]]; // máy đang úp xuống
+  if (neutral[2] > 0.5) { // máy đang úp xuống: đảo trục được suy ra
+    if (side) right = [-right[0], -right[1], -right[2]];
+    else up = [-up[0], -up[1], -up[2]];
+  }
   return { x: dot(now, right), y: -dot(now, up) };
 }
 

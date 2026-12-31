@@ -31,9 +31,9 @@ test('kéo 80 px sang phải là lực tối đa, 200 px vẫn là 1', () => {
   pointer('pointermove', 300);
   expect(c.input()).toEqual({ x: 1, y: 0 });
 });
-test('kéo 4 px nằm trong vùng chết: {0, 0}, không phải null', () => {
+test('ngón chưa ra khỏi vùng chết thì null, nên vẫn nghiêng được', () => {
   drag(4);
-  expect(c.input()).toEqual({ x: 0, y: 0 });
+  expect(c.input()).toBeNull();
 });
 test('kéo 44 px là nửa lực', () => {
   drag(44);
@@ -59,7 +59,7 @@ test('ngón tì yên trên màn không chiếm quyền của ngón đang kéo', 
   drag(0, 80, 2);
   expect(c.input()).toEqual({ x: 0, y: 1 });
   pointer('pointerup', 100, 180, 2);
-  expect(c.input()).toEqual({ x: 0, y: 0 }); // chỉ còn ngón tì
+  expect(c.input()).toBeNull(); // chỉ còn ngón tì
 });
 test('chạm vào button không bắt đầu kéo', () => {
   const button = el.appendChild(document.createElement('button'));

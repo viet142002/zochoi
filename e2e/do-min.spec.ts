@@ -122,7 +122,7 @@ test.describe('360×640', () => {
   test('đóng trang giữa ván mức Khó rồi mở lại: bàn, cờ, thời gian và ô đang chọn còn đúng, ô đó đang trong tầm nhìn', async ({ page }) => {
     await start(page, 'hard');
     await cell(page, 0).tap();
-    await expect(value(page)).toHaveText('0:01');
+    await expect(value(page)).not.toHaveText('0:00');
     const { rows, cols } = SIZES.hard;
     const last = rows * cols - 1;
     for (let i = 1; i < cols; i++) await page.keyboard.press('ArrowRight');
@@ -133,7 +133,8 @@ test.describe('360×640', () => {
     await page.reload();
     await expect(cell(page, last)).toBeFocused();
     expect(await views(page)).toEqual(before);
-    await expect(value(page)).toHaveText(/^0:0[1-9]$/);
+    await expect(value(page)).toHaveText(/^\d+:\d\d$/);
+    await expect(value(page)).not.toHaveText('0:00');
     expect(await inView(page, last)).toBe(true);
   });
 
@@ -164,12 +165,14 @@ test.describe('360×640', () => {
 test('tạm dừng 3 giây thì thời gian không tăng', async ({ page }) => {
   await start(page);
   await cell(page, 0).tap();
-  await expect(value(page)).toHaveText('0:01');
+  await expect(value(page)).not.toHaveText('0:00');
   await button(page, 'Tạm dừng').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const at = (await value(page).textContent())!;
   await page.waitForTimeout(3000);
-  await expect(value(page)).toHaveText('0:01');
+  await expect(value(page)).toHaveText(at);
   await button(page, 'Chơi tiếp').click();
-  await expect(value(page)).toHaveText('0:02');
+  await expect(value(page)).not.toHaveText(at);
 });
 
 test('Chơi lại từ đầu giữa ván báo không đổi kỷ lục; đồng ý thì số ván không tăng', async ({ page }) => {

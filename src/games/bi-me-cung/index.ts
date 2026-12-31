@@ -32,7 +32,7 @@ function createGame(el: HTMLElement, ctx: GameContext): GameInstance {
   let tiltOn = false; // nghiêng đang là cách điều khiển
   let wanted = false; // khung muốn ván chạy
   let running = false;
-  let started = false;
+  let started = saved !== undefined; // ván dở vẫn được giữ trong lúc đếm ngược hoặc chờ chọn
   let done = false;
   let destroyed = false;
   let ticket = 0; // chỉ lời gọi enable() mới nhất có tác dụng
@@ -144,6 +144,7 @@ function createGame(el: HTMLElement, ctx: GameContext): GameInstance {
     sync();
   }
   function onTilt(result: TiltResult, mayAsk: boolean) {
+    if (result === 'silent' && !wanted) return; // tạm dừng trước khi có số liệu: chưa kết luận được gì
     if (result === 'gesture' && mayAsk) return showPanel(); // iPhone cần một lần chạm mới
     if (result === 'ok') {
       choose('tilt');
