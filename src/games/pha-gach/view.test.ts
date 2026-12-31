@@ -4,6 +4,7 @@ import type { Difficulty } from '../../core/types';
 import { PARAMS } from './difficulty';
 import { gameModule } from './index';
 import { createGame, type GameState } from './logic';
+import { SOUNDS } from './sounds';
 import { createView } from './view';
 
 let frames: Map<number, FrameRequestCallback>;
@@ -314,4 +315,41 @@ test('destroy gỡ hết: không còn khung hình, canvas cỡ 0, sự kiện kh
   expect(el.childNodes).toHaveLength(0);
   tick(100);
   expect(ctx.announce).not.toHaveBeenCalled();
+});
+
+const played = (ctx: ReturnType<typeof fakeContext>) => vi.mocked(ctx.audio.play).mock.calls.map(([name]) => name);
+
+test('mount nạp SOUNDS; phá gạch phát brick, mất bóng phát lost', () => {
+  const a = mountWith(flying({ x: 22.5, y: 71, vx: 0, vy: -280 }, { bricks: bricks(0, 47) }));
+  expect(a.ctx.audio.load).toHaveBeenCalledExactlyOnceWith(SOUNDS);
+  a.game.resume();
+  tick(30);
+  expect(played(a.ctx)).toEqual(['brick']);
+  a.game.destroy();
+  const b = mountWith(flying(losing));
+  b.game.resume();
+  tick(30);
+  expect(played(b.ctx)).toEqual(['lost']);
+});
+
+test('mất mạng cuối cũng phát lost, sau onEnd', () => {
+  const { game, ctx } = mountWith(flying(losing, { lives: 1 }));
+  game.resume();
+  tick(30);
+  expect(played(ctx)).toEqual(['lost']);
+  expect(vi.mocked(ctx.onEnd).mock.invocationCallOrder[0]!)
+    .toBeLessThan(vi.mocked(ctx.audio.play).mock.invocationCallOrder[0]!);
+});
+
+test('nhiều sự kiện brick trong một khung chỉ phát một lần', () => {
+  // Bóng đi lên trúng viên hàng đầu, bật xuống trúng viên hàng ba, gọn trong một khung 0,1 giây.
+  const { game, ctx } = mountWith(flying({ x: 22.5, y: 79, vx: 0, vy: -280 }, { bricks: bricks(0, 16, 47) }));
+  game.resume();
+  tick(0);
+  clock += 100;
+  const due = [...frames.values()];
+  frames.clear();
+  due.forEach((cb) => cb(clock));
+  expect(state(game).score).toBe(30);
+  expect(played(ctx)).toEqual(['brick']);
 });

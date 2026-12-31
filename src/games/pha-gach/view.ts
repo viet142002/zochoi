@@ -7,6 +7,7 @@ import {
   PADDLE_H, PADDLE_Y, parseState, STEP, type StepEvent, W,
 } from './logic';
 import { createProbe } from './probe';
+import { SOUNDS } from './sounds';
 import { vi } from './vi';
 
 const STATUS_H = 32;
@@ -122,14 +123,14 @@ export function createView(el: HTMLElement, ctx: GameContext): GameInstance {
 
   function handle(events: StepEvent[]) {
     if (!events.length) return;
-    let broke = false;
+    const sounds = new Set<keyof typeof SOUNDS>(); // mỗi âm tối đa một lần mỗi khung
     for (const event of events) {
       if (typeof event === 'object') {
-        broke = true;
+        sounds.add('brick');
         if (!ctx.reducedMotion) fades.push({ i: event.brick, age: 0 });
-      }
+      } else sounds.add(event === 'over' ? 'lost' : event);
     }
-    if (broke) ctx.onScore(state.score);
+    if (sounds.has('brick')) ctx.onScore(state.score);
     if (events.includes('over')) {
       running = false;
       loop.stop();
@@ -144,6 +145,7 @@ export function createView(el: HTMLElement, ctx: GameContext): GameInstance {
       fades = []; // gạch mới đã nằm đúng chỗ đó
       ctx.announce(t.nextBoard(state.board));
     }
+    sounds.forEach((name) => ctx.audio.play(name)); // sau onEnd
     updateText();
   }
 
@@ -208,6 +210,7 @@ export function createView(el: HTMLElement, ctx: GameContext): GameInstance {
   root.addEventListener('keyup', onKeyUp);
   root.addEventListener('blur', onBlur);
 
+  void ctx.audio.load(SOUNDS);
   updateText();
   layout();
   const observer = new ResizeObserver(layout);
