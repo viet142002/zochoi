@@ -66,10 +66,12 @@ export function parseState(x: unknown, p: Params): GameState {
   const speed = speedFor(p, s.board);
   if (s.phase === 'play' && (Math.abs(vy) < 0.49 * speed || Math.hypot(vx, vy) > 1.01 * speed))
     throw new Error('pha-gach: vận tốc bóng không hợp lệ');
-  return {
+  const state: GameState = {
     board: s.board, bricks: [...s.bricks], score: s.score, lives: s.lives, paddleX: s.paddleX,
     phase: s.phase, ball: { x: bx, y, vx, vy }, rng: s.rng,
   };
+  movePaddle(state, p, state.paddleX); // file sửa tay có thể để thanh đỡ lòi khỏi sân
+  return state;
 }
 
 export const STEP = 1 / 120; // tốc độ tối đa 510 đơn vị/giây: 4,25 mỗi bước, nhỏ hơn bán kính bóng

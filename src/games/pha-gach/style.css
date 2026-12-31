@@ -7,10 +7,20 @@
   align-items: center;
 }
 
-/* Root phủ kín vùng chơi nên viền focus nằm trong. */
+/* Sân che mất outline của root (nó rộng bằng màn 360 px) nên viền focus vẽ ở lớp trên cùng.
+   #3D7DD8 đạt tương phản 3 với sân tối lẫn nền sáng và nền tối. */
 .pha-gach-root:focus-visible {
-  outline-offset: -3px;
+  outline: none;
   box-shadow: none;
+}
+
+.pha-gach-root:focus-visible::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border: 3px solid #3D7DD8;
+  pointer-events: none;
 }
 
 .pha-gach-status {

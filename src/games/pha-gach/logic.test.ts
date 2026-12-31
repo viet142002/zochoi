@@ -49,6 +49,10 @@ describe('parseState', () => {
   const p = PARAMS.easy;
   const good: GameState = { ...createGame(p, 1), phase: 'play', ball: { x: 100, y: 300, vx: 0, vy: 220 } };
   test('nhận trạng thái đã qua JSON', () => expect(parseState(JSON.parse(JSON.stringify(good)), p)).toEqual(good));
+  test('thanh đỡ sát mép trong file sửa tay được đưa lại vào sân, bóng chờ đi theo', () => {
+    expect(parseState({ ...good, paddleX: 0 }, p).paddleX).toBe(48);
+    expect(parseState({ ...createGame(p, 1), paddleX: 360 }, p)).toMatchObject({ paddleX: 312, ball: { x: 312 } });
+  });
   test.each([
     ['null', null], ['thiếu ball', { ...good, ball: undefined }],
     ['NaN', { ...good, ball: { ...good.ball, x: NaN } }],

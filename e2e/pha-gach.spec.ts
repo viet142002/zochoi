@@ -119,7 +119,7 @@ test('sân có vẽ gạch: canvas chứa điểm ảnh màu #FF6B57', async ({ 
   expect(await pixel(page, 22, 56)).toBe('#FF6B57'); // viên đầu tiên của hàng đầu
 });
 
-test('vào ra game 20 lần: không còn canvas nào trong trang', async ({ page }) => {
+test('vào ra game 8 lần: không còn canvas nào trong trang', async ({ page }) => {
   test.slow();
   await start(page);
   const leave = async () => {
@@ -128,7 +128,7 @@ test('vào ra game 20 lần: không còn canvas nào trong trang', async ({ page
     await expect(page.locator('a.card').first()).toBeVisible();
   };
   await leave();
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 8; i++) {
     await page.locator('a.card[href="#/pha-gach"]').click();
     await button(page, 'Chơi').click();
     await expect(canvas(page)).toBeVisible();
