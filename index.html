@@ -26,6 +26,48 @@
       <p>Trình duyệt này quá cũ để chơi. Hãy cập nhật lên iOS 16.4 hoặc Chrome 111 trở lên.</p>
       <p lang="en">This browser is too old to play. Please update to iOS 16.4 or Chrome 111 or later.</p>
     </div>
+    <div id="boot-error" role="alert" hidden style="padding:16px">
+      <p>Không mở được trang. <span lang="en">The page failed to start.</span></p>
+      <pre style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+      <button type="button" class="btn btn-primary" style="min-height:44px">Tải lại / Reload</button>
+    </div>
+    <!-- Khởi động hỏng thì #app trống và màn hình chỉ còn màu nền: hiện lỗi để người chơi gửi lại được. -->
+    <script>
+      (function () {
+        var errors = [], box = document.getElementById('boot-error');
+        function show(text) {
+          if (window.__tooOld || document.getElementById('app').firstChild) return;
+          if (text && errors.indexOf(text) < 0) errors.push(text);
+          box.querySelector('pre').textContent = errors.join('\n');
+          box.hidden = false;
+          setTimeout(function () { if (document.getElementById('app').firstChild) box.hidden = true; }, 3000);
+        }
+        addEventListener('error', function (e) {
+          var el = e.target;
+          if (!el || el === window) return show(String(e.message));
+          show('Không tải được ' + (el.src || el.href));
+          // Trình duyệt còn giữ trang cũ trỏ tới file JS đã bị xóa: tự dọn cache rồi tải lại, mỗi tab một lần.
+          if (el.tagName !== 'SCRIPT' || !navigator.onLine) return;
+          try {
+            if (sessionStorage.getItem('zochoi-recovered')) return;
+            sessionStorage.setItem('zochoi-recovered', '1');
+          } catch (x) { return; }
+          recover();
+        }, true);
+        addEventListener('unhandledrejection', function (e) { show(String((e.reason && (e.reason.stack || e.reason)) || e.reason)); });
+        setTimeout(function () { show('Quá 10 giây chưa khởi động xong.'); }, 10000);
+        // Chỉ xóa service worker và cache file; kỷ lục và ván dở nằm trong IndexedDB, giữ nguyên.
+        function recover() {
+          function reload() { location.reload(); }
+          if (!navigator.onLine || !navigator.serviceWorker || !window.caches) return reload();
+          Promise.all([
+            navigator.serviceWorker.getRegistrations().then(function (all) { return Promise.all(all.map(function (r) { return r.unregister(); })); }),
+            caches.keys().then(function (keys) { return Promise.all(keys.map(function (k) { return caches.delete(k); })); }),
+          ]).then(reload, reload);
+        }
+        box.querySelector('button').onclick = recover;
+      })();
+    </script>
     <!-- Script thường, ES5: phải chạy được trên máy cũ. -->
     <script>
       (function () {
