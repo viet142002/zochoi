@@ -17,6 +17,7 @@ Làm lần lượt từ trên xuống. Cột “Cần xong trước” là phụ
 | 7 | [Phá Gạch](2026-12-29-06-pha-gach.md) | 5 | Khung | |
 | 8 | [Lướt Làn](2026-12-29-07-luot-lan.md) | 6 | Khung, Tháp Chồng | |
 | 9 | [Bi Mê Cung](2026-12-29-08-bi-me-cung.md) | 6 | Khung, Tháp Chồng | |
+| 10 | [Rắn Săn Mồi](2026-12-31-09-ran-san-moi.md) | 7 | Khung | |
 
 Theo yêu cầu của chủ dự án, việc phân tích, viết plan và review dùng Opus 5.6; việc triển khai dùng Sonnet 5.6.
 
