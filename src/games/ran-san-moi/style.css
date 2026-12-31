@@ -1,0 +1,52 @@
+/* Sân luôn nền tối ở cả hai giao diện; phần trống bên dưới vẫn vuốt được. */
+.ran-san-moi-root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Sân che mất outline của root (nó rộng bằng màn 360 px) nên viền focus vẽ ở lớp trên cùng.
+   #3D7DD8 đạt tương phản 3 với sân tối lẫn nền sáng và nền tối. */
+.ran-san-moi-root:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.ran-san-moi-root:focus-visible::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border: 3px solid #3D7DD8;
+  pointer-events: none;
+}
+
+.ran-san-moi-field {
+  position: relative;
+  flex: none;
+}
+
+.ran-san-moi-field canvas {
+  display: block;
+}
+
+/* Nằm ở nửa trên của sân để không che rắn. */
+.ran-san-moi-hint {
+  position: absolute;
+  top: 25%;
+  left: 16px;
+  right: 16px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #16203A;
+  color: #FFFFFF;
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+}
+
+.ran-san-moi-hint[hidden] {
+  display: none;
+}
