@@ -1,0 +1,59 @@
+/* Sân luôn nền tối ở cả hai giao diện; phần trống bên dưới vẫn kéo được. */
+.pha-gach-root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Root phủ kín vùng chơi nên viền focus nằm trong. */
+.pha-gach-root:focus-visible {
+  outline-offset: -3px;
+  box-shadow: none;
+}
+
+.pha-gach-status {
+  display: flex;
+  flex: none;
+  align-self: stretch;
+  align-items: center;
+  justify-content: space-between;
+  height: 32px; /* khớp STATUS_H */
+  padding: 0 16px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.pha-gach-field {
+  position: relative;
+  flex: none;
+}
+
+/* outline thay cho border: không ăn vào bề ngang dùng để quy đổi tọa độ chạm. */
+.pha-gach-field canvas {
+  display: block;
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
+}
+
+.pha-gach-hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  padding: 16px;
+  color: #FFFFFF;
+  text-align: center;
+  pointer-events: none;
+}
+
+.pha-gach-hint[hidden] {
+  display: none;
+}
+
+.pha-gach-title {
+  font-family: var(--font-title);
+  font-size: 1.6rem;
+}
