@@ -48,6 +48,9 @@ async function colors(page: Page) {
   }, png.toString('base64'));
 }
 
+// Nhiều ván phải chạy tới lúc đâm; chạy song song trên máy CI thì quá 30 giây mặc định.
+test.describe.configure({ timeout: 90_000 });
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await skipWithoutWebGL2(page);
