@@ -6,10 +6,9 @@ import type { Settings } from '../../core/types';
 import { createThreeStage } from '../_shared/three-stage';
 import { BALL_R, FALL_S, HOLE_R } from './difficulty';
 import type { Game, Vec } from './logic';
+import { COLORS } from './scene-colors';
 
-export const COLORS = {
-  background: '#FFC53D', floor: '#FFF6DC', wall: '#8A5A12', hole: '#16203A', ball: '#3867FF', goal: '#0B6E4A',
-} as const;
+export { COLORS };
 export const FOV = 40;
 
 const WALL_H = 0.45;

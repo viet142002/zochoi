@@ -1,4 +1,5 @@
 import type { GameDefinition } from './core/types';
+import { definition as biMeCung } from './games/bi-me-cung/definition';
 import { definition as coCaro } from './games/co-caro/definition';
 import { definition as doMin } from './games/do-min/definition';
 import { definition as gopSo } from './games/gop-so/definition';
@@ -9,7 +10,7 @@ import { definition as sudoku } from './games/sudoku/definition';
 import { definition as thapChong } from './games/thap-chong/definition';
 
 const released: GameDefinition[] = [gopSo]; // đã qua cổng máy thật
-const candidates: GameDefinition[] = [doMin, thapChong, coCaro, sudoku, phaGach, luotLan]; // chỉ có trong bản test và bản thử
+const candidates: GameDefinition[] = [doMin, thapChong, coCaro, sudoku, phaGach, luotLan, biMeCung]; // chỉ có trong bản test và bản thử
 // Game mẫu có trong bản test, và trong bản thử cho đến khi có game thật đầu tiên.
 // Viết thẳng một biểu thức để bản chính chỉ còn `released`, bundler bỏ được code của `candidates`.
 export const GAMES: readonly GameDefinition[] =
