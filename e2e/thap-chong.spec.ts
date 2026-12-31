@@ -198,10 +198,10 @@ test('đủ 5 tầng thì vùng aria-live đọc “5 tầng”', async ({ page 
   await expect(page.locator('[aria-live]')).toHaveText('5 tầng');
 });
 
-test('sau khi hết ván, vòng lặp dừng: không còn requestAnimationFrame nào được gọi sau 1 giây', async ({ page }) => {
+test('sau khi hết ván, vòng lặp dừng: không còn requestAnimationFrame nào được gọi khi hiệu ứng xong', async ({ page }) => {
   await start(page);
   await miss(page);
-  await page.waitForTimeout(1000);
+  await expect.poll(() => effect(page), { timeout: ENDS_MS }).toBe('');
   const calls = await page.evaluate(() => new Promise<number>((done) => {
     const original = window.requestAnimationFrame;
     let n = 0;
