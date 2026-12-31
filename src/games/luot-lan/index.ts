@@ -3,7 +3,7 @@ import type { GameContext, GameInstance, GameModule } from '../../core/types';
 import { PARAMS } from './difficulty';
 import { en } from './en';
 import { type Action, act, newRun, parseRun, speedAt, STEP, step } from './logic';
-import { createLaneScene } from './scene';
+import { createLaneScene, type LaneScene } from './scene';
 import { SOUNDS } from './sounds';
 import './style.css';
 import { vi } from './vi';
@@ -22,7 +22,12 @@ function createGame(el: HTMLElement, ctx: GameContext): GameInstance {
   let rest = 0; // thời gian chưa đủ một bước, chỉ dùng để vẽ mượt
   let reported = Math.floor(state.distance);
 
-  const scene = createLaneScene(el, {
+  // Canvas cao 100% chỉ tính được trong khối đặt tuyệt đối, không tính trực tiếp trong el.
+  const root = document.createElement('div');
+  root.className = 'luot-lan-root';
+  el.append(root);
+  let scene: LaneScene;
+  const options: Parameters<typeof createLaneScene>[1] = {
     quality: ctx.settings.quality3d,
     reducedMotion: ctx.reducedMotion,
     label: t.sceneLabel,
@@ -30,7 +35,13 @@ function createGame(el: HTMLElement, ctx: GameContext): GameInstance {
       ctx.onSave();
       ctx.onError(error);
     },
-  });
+  };
+  try {
+    scene = createLaneScene(root, options);
+  } catch (error) {
+    root.remove();
+    throw error;
+  }
 
   const hint = document.createElement('p');
   hint.className = 'luot-lan-hint';
@@ -109,6 +120,7 @@ function createGame(el: HTMLElement, ctx: GameContext): GameInstance {
     loop.stop();
     for (const [type, fn] of Object.entries(listeners)) el.removeEventListener(type, fn);
     scene.destroy();
+    root.remove();
     hint.remove();
   };
 

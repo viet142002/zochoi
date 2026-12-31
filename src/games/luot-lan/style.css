@@ -1,3 +1,8 @@
+.luot-lan-root {
+  position: absolute;
+  inset: 0;
+}
+
 .luot-lan-hint {
   position: absolute;
   bottom: calc(var(--safe-bottom) + 24px);
