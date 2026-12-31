@@ -125,7 +125,7 @@ test('trước resume() và sau pause(): phím và vuốt không có tác dụng
     swipeUp(root);
     pointer(root, 'pointerup', 100, 250);
     game.resume();
-    tick(250);
+    tick(650);
     expect(rows(game)).toBe(0);
   };
   tryBoth();
@@ -148,7 +148,7 @@ test('ngón 1 tì yên, ngón 2 vuốt lên: rắn rẽ lên', () => {
   game.resume();
   pointer(root, 'pointerdown', 10, 500, { pointerId: 9 });
   swipeUp(root, 2);
-  tick(250);
+  tick(650);
   expect(rows(game)).toBe(-1);
 });
 
@@ -158,7 +158,7 @@ test('ngón đặt trước resume() rồi kéo lên sau resume(): rắn rẽ l�
   game.resume();
   pointer(root, 'pointermove', 100, 298);
   pointer(root, 'pointermove', 100, 250);
-  tick(250);
+  tick(650);
   expect(rows(game)).toBe(-1);
 });
 
@@ -167,7 +167,7 @@ test('một lần kéo lên rồi sang trái không nhấc tay: hai lần rẽ',
   game.resume();
   swipeUp(root);
   pointer(root, 'pointermove', 60, 250);
-  tick(450);
+  tick(850);
   expect(state(game).dir).toBe('left');
   expect(state(game).snake[0]).toBe(at(9, 7));
 });
@@ -178,7 +178,7 @@ test('pointercancel rồi vuốt bằng ngón mới vẫn rẽ được', () => 
   pointer(root, 'pointerdown', 100, 300);
   pointer(root, 'pointercancel', 100, 300);
   swipeUp(root, 2);
-  tick(250);
+  tick(650);
   expect(rows(game)).toBe(-1);
 });
 
@@ -219,7 +219,7 @@ test('rẽ rồi pause() trước khi hết bước: resume() xong rắn đi th�
   key(root, 'ArrowUp');
   game.pause();
   game.resume();
-  tick(250);
+  tick(650);
   expect(state(game).snake[0]).toBe(at(10, 9));
 });
 
@@ -232,10 +232,19 @@ test('pause(): getState() không đổi sau đó, không còn khung hình nào c
   expect(frames.size).toBe(0);
   clock += 60_000;
   game.resume();
-  tick(200); // một bước Dễ ở 4 điểm là 212 ms
+  tick(600); // nghỉ 400 ms sau đếm ngược, rồi một bước Dễ ở 4 điểm là 212 ms
   expect(game.getState()).toEqual(before);
   tick(20);
   expect(game.getState()).not.toEqual(before);
+});
+
+test('ván dở cạnh tường: rẽ 300 ms sau resume() vẫn kịp', () => {
+  const { game, root } = mountWith(saved(14), 'medium');
+  game.resume();
+  tick(300);
+  key(root, 'ArrowUp');
+  tick(300);
+  expect(state(game).snake[0]).toBe(at(9, 14));
 });
 
 test('đổi kích thước khi đang dừng: canvas được vẽ lại, getState() không đổi', () => {
@@ -254,7 +263,7 @@ test('đổi kích thước khi đang dừng: canvas được vẽ lại, getSta
 test('ăn mồi: onScore(5) đúng một lần, kêu eat', () => {
   const { game, ctx } = mountWith(saved(8, { food: at(10, 9) }));
   game.resume();
-  tick(250);
+  tick(650);
   expect(ctx.onScore).toHaveBeenCalledExactlyOnceWith(5);
   expect(played(ctx)).toEqual(['eat']);
   expect(ctx.vibrate).toHaveBeenCalledExactlyOnceWith(10);
@@ -282,7 +291,7 @@ test('lấp kín lưới: onEnd value 297, kêu full chứ không kêu over', ()
   });
   const { game, ctx } = mountWith(saved(8, { snake: path.slice(0, 299).reverse(), dir: 'left', food: path[299]! }), 'medium');
   game.resume();
-  tick(200);
+  tick(600);
   expect(ctx.onEnd).toHaveBeenCalledExactlyOnceWith({ value: 297, outcome: 'ended' });
   expect(played(ctx)).toEqual(['full']);
 });

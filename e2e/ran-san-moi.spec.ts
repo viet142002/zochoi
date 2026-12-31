@@ -168,6 +168,15 @@ for (const [width, height] of [[360, 640], [390, 844]] as const) {
   });
 }
 
+test('màn 360x640: ô gợi ý nằm dưới sân, không che ô nào', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await start(page, 'hard');
+  const hint = (await page.getByText('Vuốt hoặc bấm phím mũi tên để bắt đầu').boundingBox())!;
+  const field = (await canvas(page).boundingBox())!;
+  expect(hint.y).toBeGreaterThanOrEqual(field.y + field.height);
+  expect(hint.y + hint.height).toBeLessThanOrEqual(640);
+});
+
 test('giao diện tối và tiếng Anh: hiện “Swipe or press an arrow key to start”', async ({ browser, site }) => {
   const context = await browser.newContext({ locale: 'en-US', colorScheme: 'dark', baseURL: site.url });
   const page = await context.newPage();

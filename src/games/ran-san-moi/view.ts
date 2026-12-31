@@ -12,6 +12,7 @@ import { vi } from './vi';
 const CELL = 24; // đơn vị của thế giới cho một ô
 const W = COLS * CELL, H = ROWS * CELL;
 const SWIPE = 24; // px
+const RESUME_GRACE = 0.4; // giây nghỉ thêm trước bước đầu của ván đang chơi dở
 const KEYS: Record<string, Dir> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 
 export function createView(el: HTMLElement, ctx: GameContext): GameInstance {
@@ -39,7 +40,7 @@ export function createView(el: HTMLElement, ctx: GameContext): GameInstance {
   const field = create('ran-san-moi-field', root);
   canvas.setAttribute('aria-hidden', 'true');
   field.append(canvas);
-  const hint = create('ran-san-moi-hint', field, t.startHint);
+  const hint = create('ran-san-moi-hint', root, t.startHint);
 
   let running = false;
   let carry = 0;
@@ -206,6 +207,7 @@ export function createView(el: HTMLElement, ctx: GameContext): GameInstance {
     resume() {
       if (state.phase === 'over') return;
       running = true;
+      if (state.phase === 'play') carry = -RESUME_GRACE; // rắn sát tường vẫn kịp rẽ
       draw();
       loop.start();
     },
