@@ -148,6 +148,7 @@ test('đi hết trang chủ bằng phím Tab và Enter', async ({ page, browserN
     page.locator('a.card[href="#/thap-chong"]'),
     page.locator('a.card[href="#/co-caro"]'),
     page.locator('a.card[href="#/sudoku"]'),
+    page.locator('a.card[href="#/pha-gach"]'),
     card(page),
   ];
   await expect(card(page)).toBeVisible();
